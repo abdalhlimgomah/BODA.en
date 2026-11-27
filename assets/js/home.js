@@ -4,6 +4,16 @@
    ============================================ */
 
 // ========== CONFIG ==========
+// The old category image files were never shipped, which produced 404s on
+// every host. Inline SVG icons render everywhere without extra requests.
+function categoryIcon(emoji, color) {
+  return "data:image/svg+xml," + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">' +
+      '<rect width="200" height="200" rx="28" fill="' + color + '"/>' +
+      '<text x="100" y="132" text-anchor="middle" font-size="92">' + emoji + "</text>" +
+    "</svg>"
+  );
+}
 var HOME_CONFIG = {
   // Banners array — images, links, sizes
   banners: [
@@ -71,86 +81,86 @@ var HOME_CONFIG = {
       img: "",
     },
   ],
-  // Categories — curated product images matching each category
+  // Categories — inline icons, no missing image files
   categories: [
     {
       name: "إلكترونيات",
-      img: "../assets/images/categories/electronics.png",
+      img: categoryIcon("💻", "#e8f1ff"),
       link: "category.html?cat=electronics",
     },
     {
       name: "موبايلات",
-      img: "",
+      img: categoryIcon("📱", "#e9fbf4"),
       link: "category.html?cat=phones",
     },
     {
       name: "ملابس وأحذية",
-      img: "../assets/images/categories/fashion.png",
+      img: categoryIcon("👕", "#fff1e8"),
       link: "category.html?cat=clothes",
     },
     {
       name: "تجميل وعناية",
-      img: "../assets/images/categories/beauty.png",
+      img: categoryIcon("💄", "#fce8f3"),
       link: "category.html?cat=beauty-and-care",
     },
     {
       name: "عطور",
-      img: "../assets/images/categories/perfume.jpg",
+      img: categoryIcon("🧴", "#f3ecff"),
       link: "category.html?cat=perfume",
     },
     {
       name: "رياضة",
-      img: "../assets/images/categories/sports.png",
+      img: categoryIcon("🏋️", "#e8f7ff"),
       link: "category.html?cat=sports",
     },
     {
       name: "منزل ومطبخ",
-      img: "",
+      img: categoryIcon("🏠", "#fff7dd"),
       link: "category.html?cat=home",
     },
     {
       name: "ساعات",
-      img: "../assets/images/categories/watches.png",
+      img: categoryIcon("⌚", "#eef0ff"),
       link: "category.html?cat=watches",
     },
     {
       name: "سماعات",
-      img: "../assets/images/categories/headphones.png",
+      img: categoryIcon("🎧", "#e8f5f5"),
       link: "category.html?cat=headphones",
     },
     {
       name: "ألعاب",
-      img: "",
+      img: categoryIcon("🎮", "#fdeaf0"),
       link: "category.html?cat=toys",
     },
     {
       name: "أطفال",
-      img: "",
+      img: categoryIcon("🧸", "#fff0e0"),
       link: "category.html?cat=baby",
     },
     {
       name: "أثاث وديكور",
-      img: "",
+      img: categoryIcon("🛋️", "#eff6e8"),
       link: "category.html?cat=furniture",
     },
     {
       name: "مكتب ودراسة",
-      img: "",
+      img: categoryIcon("✏️", "#eef2ff"),
       link: "category.html?cat=office",
     },
     {
       name: "كاميرات",
-      img: "",
+      img: categoryIcon("📷", "#f0f0f4"),
       link: "category.html?cat=cameras",
     },
     {
       name: "مجوهرات",
-      img: "",
+      img: categoryIcon("💍", "#fff2f2"),
       link: "category.html?cat=jewelry",
     },
     {
       name: "هدايا",
-      img: "",
+      img: categoryIcon("🎁", "#fff0f6"),
       link: "category.html?cat=gifts",
     },
   ],

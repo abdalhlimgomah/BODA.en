@@ -336,6 +336,11 @@
 
       if (typeof fetch !== "function") return current;
       if (location && location.protocol === "file:") return current;
+      // A local static server (VS Code Live Server, python -m http.server)
+      // has no /api/country route. Skip it instead of logging a 404; the
+      // stored/default country is already correct for local QA.
+      var host = String((location && location.hostname) || "");
+      if (/^(localhost|127\.0\.0\.1|0\.0\.0\.0)$/i.test(host)) return current;
 
       var controller = typeof AbortController === "function" ? new AbortController() : null;
       var timer = controller ? setTimeout(function () { controller.abort(); }, COUNTRY_GEO_TIMEOUT_MS) : null;
@@ -711,9 +716,10 @@
     "id,taager_product_id,name,created_at,description,quick_details,content_ideas,how_to_use,videos,category,price,original_price,image,images,image1,image2,image3,image4,image5,image6,image7,image8,available_countries,stock,stock_status,brand,seller,source,is_active,updated_at,last_synced_at";
 
   // Bounded, single-page PostgREST read. Country is filtered server-side (jsonb
-  // containment) and ordering is stable so the same slice is cached across
-  // reloads. Returns [] when no backend/key is available so callers can fall
-  // back to the edge function.
+  // containment). Sorting on created_at server-side made this heavy table hit
+  // the 10s statement timeout, so we take a bounded slice and sort it here.
+  // Returns [] when no backend/key is available so callers can fall back to the
+  // edge function.
   async function fetchStoredTaagerProductsFromRest(countryCode) {
     var base = String(window.SUPABASE_URL || "").replace(/\/+$/, "");
     if (!base && window.TAAGER_EDGE_FUNCTION_URL) {
@@ -726,7 +732,6 @@
     var query = "select=" + encodeURIComponent(TAAGER_STORED_SELECT) +
       "&is_active=eq.true" +
       "&available_countries=cs." + encodeURIComponent('["' + cc + '"]') +
-      "&order=created_at.desc" +
       "&limit=" + TAAGER_STORED_LIMIT;
 
     var headers = { apikey: key, Accept: "application/json" };
@@ -740,7 +745,9 @@
     }
     var data = await response.json();
     var rows = Array.isArray(data) ? data : [];
-    return rows.map(normalizeStoredTaagerProduct).filter(Boolean);
+    return rows.map(normalizeStoredTaagerProduct).filter(Boolean).sort(function (a, b) {
+      return String(b.created_at || "").localeCompare(String(a.created_at || ""));
+    });
   }
 
   async function fetchStoredTaagerProducts(countryCode) {

@@ -21,7 +21,30 @@ var BODA_SUPABASE_BACKENDS = {
 };
 
 // Order used when cascading from a dead backend to the next one.
-var BODA_SUPABASE_BACKEND_ORDER = ["primary", "backup", "backup3"];
+// backup3 (qhqkgrpezoaugyhzrgyc) no longer resolves DNS, so it is kept in
+// BODA_SUPABASE_BACKENDS for explicit/manual use but never auto-selected.
+// An auto-failover to it made every REST call and every GoTrue client fail.
+var BODA_SUPABASE_BACKEND_ORDER = ["primary", "backup"];
+
+// supabase-js v2 takes an exclusive Navigator.locks mutex per auth client.
+// Several storefront tabs share one storage key, so a stalled auth request in
+// one tab made all other tabs fail with "lock ... timed out waiting 10000ms".
+// Use a small in-page mutex instead; sessions still persist normally.
+var _bodaAuthLocks = {};
+function bodaAuthLock(name, _timeout, fn) {
+  var previous = _bodaAuthLocks[name] || Promise.resolve();
+  var current = previous.catch(function () {}).then(function () { return fn(); });
+  _bodaAuthLocks[name] = current.then(function () {}, function () {});
+  return current;
+}
+function bodaSupabaseClientArgs(args) {
+  var list = Array.prototype.slice.call(args || []);
+  var options = list.length > 2 && list[2] && typeof list[2] === "object" ? list[2] : {};
+  var auth = options.auth && typeof options.auth === "object" ? options.auth : {};
+  if (typeof auth.lock !== "function") auth.lock = bodaAuthLock;
+  list[2] = Object.assign({}, options, { auth: auth });
+  return list;
+}
 
 var BODA_SUPABASE_BACKEND_STORAGE_KEY = "boda_supabase_active_backend";
 var BODA_SUPABASE_BACKEND_TTL_MS = 15 * 60 * 1000;
@@ -34,7 +57,7 @@ function getBodaSupabaseBackend(name) {
 function getStoredBodaSupabaseBackend() {
   try {
     var saved = JSON.parse(sessionStorage.getItem(BODA_SUPABASE_BACKEND_STORAGE_KEY) || "null");
-    if (saved && saved.name !== "primary" && getBodaSupabaseBackend(saved.name) && Number(saved.until) > Date.now()) {
+    if (saved && saved.name !== "primary" && saved.name !== "backup3" && getBodaSupabaseBackend(saved.name) && Number(saved.until) > Date.now()) {
       return getBodaSupabaseBackend(saved.name);
     }
     sessionStorage.removeItem(BODA_SUPABASE_BACKEND_STORAGE_KEY);
@@ -48,6 +71,9 @@ function getActiveBodaSupabaseBackend() {
 
 function applyBodaSupabaseBackend(backend) {
   if (!backend) return;
+  // The third project's DNS is dead. If any legacy code still asks for it,
+  // silently keep storefront reads on the primary project instead.
+  if (backend.name === "backup3") backend = BODA_SUPABASE_BACKENDS.primary;
   window.__bodaSupabaseBackendName = backend.name;
   window.SUPABASE_URL = backend.url;
   window.SUPABASE_ANON_KEY = backend.key;
@@ -92,7 +118,7 @@ window._clientInstance = null;
   try {
     var createClient = window.__bodaRealCreateClient || (window.supabase && window.supabase.createClient);
     if (typeof createClient === "function") {
-      var fresh = createClient.call(window.supabase, next.url, next.key);
+      var fresh = createClient.apply(window.supabase, bodaSupabaseClientArgs([next.url, next.key]));
       if (fresh && typeof fresh.from === "function") window._clientInstance = fresh;
     }
   } catch (e) {
@@ -407,7 +433,7 @@ var requestBackend = getBackendNameForUrl(url);
       return window._clientInstance;
     }
     var active = getActiveBodaSupabaseBackend();
-    var args = Array.prototype.slice.call(arguments);
+    var args = bodaSupabaseClientArgs(arguments);
     // A few legacy pages still pass the original project URL directly. Force
     // those calls through whichever backend is active.
     if (!args.length || getBackendNameForSupabaseClientArg(args[0])) {
@@ -787,12 +813,13 @@ async function fetchTaagerProducts(countryCode = "", requestedLimit = TAAGER_LIS
     if (limit > 0) {
       // One bounded, server-filtered page instead of the whole table. The jsonb
       // containment value must be the raw JSON array string ("cs.[\"EG\"]").
+      // Sorting server-side timed out on this heavy table; the small slice is
+      // sorted locally below instead.
       const { data, error } = await client
         .from("taager_products")
         .select(TAAGER_LIST_COLUMNS)
         .eq("is_active", true)
         .contains("available_countries", '["' + code + '"]')
-        .order("created_at", { ascending: false })
         .limit(limit);
       if (error) {
         // Fall through to the paginated full fetch so a backend that lacks the
@@ -839,7 +866,8 @@ async function fetchTaagerProducts(countryCode = "", requestedLimit = TAAGER_LIS
     }
 
     if (allRows.length) {
-      const products = allRows.map(normalizeTaagerDbProduct).filter(Boolean);
+      const products = allRows.map(normalizeTaagerDbProduct).filter(Boolean)
+        .sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
       const filtered = filterTaagerProductsByCountry(products, countryCode);
       const annotated = await annotateProductsWithRatingsTable(client, filtered);
       _taagerListMemoryCache[cacheKey] = { t: Date.now(), products: annotated };
