@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta name="google-site-verification" content="q1MFwOEAkO9NfCPAxkndikzVKwlsOjKWBSmPafSFQXw" />
@@ -13,9 +13,9 @@
   <link href="../assets/css/noon-shell.css?v=20260817" rel="stylesheet" />
   <link href="../assets/css/noon-components.css" rel="stylesheet" />
   <link href="../assets/css/desktop.css?v=20260828b" rel="stylesheet" />
-  <link href="../assets/css/product/base.css?v=20260821" rel="stylesheet" />
+  <link href="../assets/css/product/base.css?v=20261216b" rel="stylesheet" />
   <link href="../assets/css/product/skeleton.css?v=20260821b" rel="stylesheet" />
-  <link href="../assets/css/product/gallery.css?v=20260909d" rel="stylesheet" />
+  <link href="../assets/css/product/gallery.css?v=20261216a" rel="stylesheet" />
     <link href="../assets/css/product/info.css?v=20260821f" rel="stylesheet" />
   <link href="../assets/css/product/price-card.css?v=20260821" rel="stylesheet" />
   <link href="../assets/css/product/variant-selector.css?v=20260821b" rel="stylesheet" />
@@ -29,7 +29,7 @@
   <link href="../assets/css/product/jumia-details.css?v=20261115" rel="stylesheet" />
   <link href="../assets/css/product/review-section.css" rel="stylesheet" />
   <link href="../assets/css/product/bought-together.css" rel="stylesheet" />
-  <link href="../assets/css/product/recommended-products.css?v=20260821" rel="stylesheet" />
+  <link href="../assets/css/product/recommended-products.css?v=20261216b" rel="stylesheet" />
 <link rel="icon" type="image/x-icon" href="../assets/icons/favicon.ico">
 <link rel="icon" type="image/png" sizes="16x16" href="../assets/icons/favicon-16x16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32x32.png">
@@ -61,7 +61,6 @@
     ]
   }
   </script>
-<script defer src="https://cdn.vercel-insights.com/beacon.js"></script>
 </head>
 <body class="app-shell pdp-shell-active" id="pdp-root">
            <!-- ========== HEADER - Noon Style (2 Rows) ========== -->
@@ -159,6 +158,8 @@
               <div data-pdp-installment>
                 <div class="pdp-installment"></div>
               </div>
+              <!-- Noon jumbo/banner strip inside the info column (516 x 136 @1440) -->
+              <div class="pdp-section" id="pdp-banner" style="display:none"></div>
             </div>
 
             <!-- Seller Column -->
@@ -276,26 +277,7 @@
         </div>
       </div>
 
-      <!-- ===== BOUGHT TOGETHER ===== -->
-      <div class="pdp-loading-scope" data-pdp-scope="bt">
-        <div class="pdp-skel"><div class="pdp-section pdp-section-pad"><div class="pdp-sk-shimmer" style="height:120px"></div></div></div>
-        <div class="pdp-real">
-          <div class="pdp-section pdp-section-pad" id="pdp-bought-together" style="display:none">
-            <h2 class="pdp-section-title">المنتجات التي تُشترى معًا</h2>
-            <div class="pdp-bt"></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- ===== SIMILAR PRODUCTS ===== -->
-      <div class="pdp-loading-scope" data-pdp-scope="similar">
-        <div class="pdp-skel"><div class="pdp-section pdp-section-pad"><div class="pdp-skel-cards"><div class="pdp-skel-card"><div class="pdp-skel-card-img pdp-sk-shimmer"></div><div class="pdp-sk-shimmer pdp-skel-card-line w70"></div><div class="pdp-sk-shimmer pdp-skel-card-line w40"></div></div><div class="pdp-skel-card"><div class="pdp-skel-card-img pdp-sk-shimmer"></div><div class="pdp-sk-shimmer pdp-skel-card-line w70"></div><div class="pdp-sk-shimmer pdp-skel-card-line w40"></div></div></div></div></div>
-        <div class="pdp-real">
-          <div class="pdp-section pdp-section-pad" id="pdp-similar"></div>
-        </div>
-      </div>
-
-      <!-- ===== SIMILAR MORE (no title) ===== -->
+      <!-- ===== NOON WIDGET 1: المزيد من {brand} — 50 products ===== -->
       <div class="pdp-loading-scope" data-pdp-scope="similar-more">
         <div class="pdp-skel"><div class="pdp-section pdp-section-pad"><div class="pdp-skel-cards"><div class="pdp-skel-card"><div class="pdp-skel-card-img pdp-sk-shimmer"></div><div class="pdp-sk-shimmer pdp-skel-card-line w70"></div><div class="pdp-sk-shimmer pdp-skel-card-line w40"></div></div><div class="pdp-skel-card"><div class="pdp-skel-card-img pdp-sk-shimmer"></div><div class="pdp-sk-shimmer pdp-skel-card-line w70"></div><div class="pdp-sk-shimmer pdp-skel-card-line w40"></div></div></div></div></div>
         <div class="pdp-real">
@@ -303,16 +285,29 @@
         </div>
       </div>
 
-      <!-- ===== RECOMMENDED ===== -->
+      <!-- ===== NOON WIDGET 2: قد يعجبك أيضاً — 27 products ===== -->
+      <div class="pdp-loading-scope" data-pdp-scope="maylike">
+        <div class="pdp-skel"><div class="pdp-section pdp-section-pad"><div class="pdp-skel-cards"><div class="pdp-skel-card"><div class="pdp-skel-card-img pdp-sk-shimmer"></div><div class="pdp-sk-shimmer pdp-skel-card-line w70"></div><div class="pdp-sk-shimmer pdp-skel-card-line w40"></div></div><div class="pdp-skel-card"><div class="pdp-skel-card-img pdp-sk-shimmer"></div><div class="pdp-sk-shimmer pdp-skel-card-line w70"></div><div class="pdp-sk-shimmer pdp-skel-card-line w40"></div></div></div></div></div>
+        <div class="pdp-real">
+          <div class="pdp-section pdp-section-pad" id="pdp-maylike"></div>
+        </div>
+      </div>
+
+      <!-- ===== NOON WIDGET 3: المنتجات المتعلقة بهذا — 25 products ===== -->
+      <div class="pdp-loading-scope" data-pdp-scope="similar">
+        <div class="pdp-skel"><div class="pdp-section pdp-section-pad"><div class="pdp-skel-cards"><div class="pdp-skel-card"><div class="pdp-skel-card-img pdp-sk-shimmer"></div><div class="pdp-sk-shimmer pdp-skel-card-line w70"></div><div class="pdp-sk-shimmer pdp-skel-card-line w40"></div></div><div class="pdp-skel-card"><div class="pdp-skel-card-img pdp-sk-shimmer"></div><div class="pdp-sk-shimmer pdp-skel-card-line w70"></div><div class="pdp-sk-shimmer pdp-skel-card-line w40"></div></div></div></div></div>
+        <div class="pdp-real">
+          <div class="pdp-section pdp-section-pad" id="pdp-similar"></div>
+        </div>
+      </div>
+
+      <!-- ===== NOON WIDGET 4: أفضل المنتجات المقترحة لك — 70 products ===== -->
       <div class="pdp-loading-scope" data-pdp-scope="rec">
         <div class="pdp-skel"><div class="pdp-section pdp-section-pad"><div class="pdp-skel-cards"><div class="pdp-skel-card"><div class="pdp-skel-card-img pdp-sk-shimmer"></div><div class="pdp-sk-shimmer pdp-skel-card-line w70"></div><div class="pdp-sk-shimmer pdp-skel-card-line w40"></div></div><div class="pdp-skel-card"><div class="pdp-skel-card-img pdp-sk-shimmer"></div><div class="pdp-sk-shimmer pdp-skel-card-line w70"></div><div class="pdp-sk-shimmer pdp-skel-card-line w40"></div></div></div></div></div>
         <div class="pdp-real">
           <div class="pdp-section pdp-section-pad" id="pdp-recommended"></div>
         </div>
       </div>
-
-      <!-- ===== AD BANNER ===== -->
-      <div class="pdp-section" id="pdp-banner" style="display:none"></div>
 
     </div><!-- /pdp-shell -->
 
@@ -345,14 +340,14 @@
   </div>
 
   <script src="../assets/vendor/supabase/supabase-js.js?v=20260810"></script>
-  <script src="../assets/js/supabase-client.js?v=20261015-nosecrets"></script>
+  <script src="../assets/js/supabase-client.js?v=20261127-perf2"></script>
   <script src="../assets/js/auth.config.js?v=20261015-nosecrets"></script>
-  <script src="../assets/js/taager-integration.js?v=20261014-limit"></script>
-  <script src="../assets/js/store.js?v=20261015-imghosts"></script>
+  <script src="../assets/js/taager-integration.js?v=20261127-perf2"></script>
+  <script src="../assets/js/store.js?v=20261127-perf2"></script>
   <script src="../assets/js/pricing-engine.js?v=20260822b"></script>
   <script src="../assets/js/product/utils.js?v=20261015-market"></script>
   <script src="../assets/js/product/seller-generator.js?v=20260815"></script>
-  <script src="../assets/js/product/data.js?v=20261015-market"></script>
+  <script src="../assets/js/product/data.js?v=20261217a"></script>
   <script src="../assets/js/product/product-skeleton.js?v=20260815"></script>
   <script src="../assets/js/product/product-gallery.js?v=20260821c"></script>
     <script src="../assets/js/product/product-info.js?v=20260821j"></script>
@@ -367,15 +362,15 @@
   <script src="../assets/js/product/jumia-block.js?v=20261115"></script>
   <script src="../assets/js/product/review-section.js?v=20260823"></script>
   <script src="../assets/js/product/bought-together.js?v=20260909c"></script>
-  <script src="../assets/js/product/recommended-products.js?v=20260922-single13"></script>
+  <script src="../assets/js/product/recommended-products.js?v=20261216a"></script>
   <script src="../assets/js/seo/seo-utils.js"></script>
   <script src="../assets/js/seo/meta-generator.js"></script>
   <script src="../assets/js/seo/schema-generator.js"></script>
   <script src="../assets/js/seo/seo-engine.js"></script>
   <script src="../assets/js/seo/product-seo-engine.js"></script>
   <script src="../assets/js/skeleton-loader.js"></script>
-  <script src="../assets/js/product/index.js?v=20261015-market"></script>
-  <script src="../assets/js/noon-shell.js?v=20260913f"></script>
+  <script src="../assets/js/product/index.js?v=20261216b"></script>
+  <script src="../assets/js/noon-shell.js?v=20261127d"></script>
 </body>
 </html>
 

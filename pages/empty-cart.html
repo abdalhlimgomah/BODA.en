@@ -1,8 +1,55 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta name="google-site-verification" content="q1MFwOEAkO9NfCPAxkndikzVKwlsOjKWBSmPafSFQXw" />
   <meta charset="utf-8" />
+  <script>
+    (function () {
+      // هذه الصفحة تعمل بمصدر سيرفر فقط: لا سلة أو منتجات من تخزين الجهاز.
+      window.__BUDA_EMPTY_CART_SERVER_ONLY__ = true;
+      window.__BUDA_CART_SERVER_ERROR__ = "";
+      window.__BUDA_CART_PRODUCTS_ERROR__ = "";
+      window._fakeOriginalPrices = {};
+
+      if (window.__BUDA_CART_OFFLINE_PURGED__) return;
+      window.__BUDA_CART_OFFLINE_PURGED__ = true;
+
+      try {
+        var staleKeys = [];
+        for (var i = 0; i < localStorage.length; i += 1) {
+          var key = localStorage.key(i);
+          if (!key) continue;
+          if (
+            key === "cart" ||
+            key.indexOf("cart_") === 0 ||
+            key === "boda_active_coupon" ||
+            key === "boda_ratings_cache" ||
+            key === "_fakeOriginalPrices" ||
+            key === "_fakeOriginalPrices_ts" ||
+            key === "boda_all_products" ||
+            key.indexOf("seller_products_") === 0 ||
+            key.indexOf("partner_products_") === 0 ||
+            key.indexOf("product_comments_") === 0 ||
+            key === "boda_taager_products_cache_v2" ||
+            key === "buda_price_tiers_cache"
+          ) staleKeys.push(key);
+        }
+        staleKeys.forEach(function (k) {
+          try { localStorage.removeItem(k); } catch (_e) {}
+        });
+      } catch (_e) {}
+
+      // حذف كاش المنتجات القديم على الجهاز حتى لا يُقرأ في هذه الصفحة.
+      ["buda_products_cache", "buda_store_cache"].forEach(function (dbName) {
+        try {
+          var request = indexedDB.deleteDatabase(dbName);
+          request.onerror = function () {};
+          request.onblocked = function () {};
+          request.onsuccess = function () {};
+        } catch (_e) {}
+      });
+    })();
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="robots" content="noindex, nofollow" />
   <title>سلة التسوق - BudoQ</title>
@@ -181,6 +228,28 @@
   line-height: 1.7 !important;
   color: rgba(255, 255, 255, .82) !important;
 }
+.cart-server-banner {
+  margin: 12px 0;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: #fff4e5;
+  border: 1px solid #ffd8a8;
+  color: #9a5b00;
+  font-size: .9rem;
+  line-height: 1.6;
+  text-align: center;
+}
+.ce-server-error {
+  max-width: 420px;
+  margin: -10px auto 18px !important;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .14);
+  border: 1px solid rgba(255, 255, 255, .28);
+  color: #fff !important;
+  font-size: .86rem !important;
+  line-height: 1.6 !important;
+}
 .ce-btn {
   display: inline-flex !important;
   align-items: center;
@@ -278,6 +347,9 @@
     <!-- ===== RIGHT COLUMN ===== -->
     <div class="cart-main-col">
 
+      <!-- SERVER-ONLY NOTICE -->
+      <div id="cart-server-banner" class="cart-server-banner hidden" role="alert"></div>
+
       <!-- SKELETON -->
       <div id="cart-skeleton">
         <div class="cart-skeleton-item">
@@ -355,6 +427,7 @@
             <span class="ce-pill"><span class="material-icons-outlined">storefront</span> متجر BudoQ</span>
             <h2 class="cart-empty-title ce-title">العربة فاضية</h2>
             <p class="cart-empty-sub ce-sub">مستني إيه؟ ابدأ شوبينج من صفحة الرئيسية واختار اللي يعجبك.. كلنا مستنيك هناك.</p>
+            <div id="cart-server-error" class="ce-server-error hidden" role="alert"></div>
             <button id="start-shopping" class="cart-empty-btn ce-btn" type="button">
               <span class="material-icons-outlined">add_shopping_cart</span>
               يلا نبدأ شوبينج دلوقتي
@@ -513,14 +586,14 @@
   </div>
 
   <script src="../assets/vendor/supabase/supabase-js.js?v=20260810"></script>
-  <script src="../assets/js/supabase-client.js?v=20261015-nosecrets"></script>
+  <script src="../assets/js/supabase-client.js?v=20261217-serveronly"></script>
   <script src="../assets/js/auth.config.js?v=20261015-nosecrets"></script>
-  <script src="../assets/js/taager-integration.js?v=20261014-limit"></script>
-  <script src="../assets/js/store.js?v=20261015-imghosts"></script>
-  <script src="../assets/js/pricing-engine.js?v=20260820"></script>
+  <script src="../assets/js/taager-integration.js?v=20261217-serveronly"></script>
+  <script src="../assets/js/store.js?v=20261217-serveronly"></script>
+  <script src="../assets/js/pricing-engine.js?v=20261217-serveronly"></script>
   <script src="../assets/js/shipping-zones.js"></script>
-  <script src="../assets/js/cart.js?v=20260912a"></script>
-  <script src="../assets/js/noon-shell.js?v=20260913f"></script>
+  <script src="../assets/js/cart.js?v=20261217-serveronly"></script>
+  <script src="../assets/js/noon-shell.js?v=20261127d"></script>
   <script src="../assets/js/phone-verification-modal.js?v=20260818"></script>
 
   <nav class="bottom-nav" id="bottom-nav">
@@ -623,4 +696,3 @@
   </script>
 </body>
 </html>
-

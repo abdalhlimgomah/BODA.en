@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="ar" dir="rtl">
     <head>
   <meta name="google-site-verification" content="q1MFwOEAkO9NfCPAxkndikzVKwlsOjKWBSmPafSFQXw" />
@@ -34,13 +34,16 @@
         <title>بودوكيو: تسوق أونلاين في مصر والسعودية | إلكترونيات، أزياء، جمال، منتجات منزلية</title>
         <link rel="preload" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Manrope:wght@300;400;500;600;700;800&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'" />
         <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Manrope:wght@300;400;500;600;700;800&display=swap" /></noscript>
+        <link rel="preload" href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=Tajawal:wght@300;400;500;600;700;800&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'" />
+        <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=Tajawal:wght@300;400;500;600;700;800&display=swap" /></noscript>
         <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined" rel="stylesheet" media="print" onload="this.media='all'" />
         <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined" /></noscript>
-        <link href="../assets/css/noon-shell.css" rel="preload" as="style" data-async-css />
-        <link href="../assets/css/desktop.css?v=20260828b" rel="preload" as="style" media="screen and (min-width: 768px)" data-async-css />
-        <link href="../assets/css/desktop-animations.css?v=20260723" rel="preload" as="style" media="screen and (min-width: 768px)" data-async-css />
-        <link href="../assets/css/design-system.css?v=20261014a" rel="preload" as="style" data-async-css />
-        <link href="../assets/css/home.css?v=20260922l" rel="preload" as="style" data-async-css />
+        <link href="../assets/css/noon-shell.css" rel="preload" as="style" data-async-css onload="this.rel='stylesheet'" />
+        <link href="../assets/css/desktop.css?v=20260828b" rel="preload" as="style" media="screen and (min-width: 768px)" data-async-css onload="this.rel='stylesheet'" />
+        <link href="../assets/css/desktop-animations.css?v=20260723" rel="preload" as="style" media="screen and (min-width: 768px)" data-async-css onload="this.rel='stylesheet'" />
+        <link href="../assets/css/design-system.css?v=20261014a" rel="preload" as="style" data-async-css onload="this.rel='stylesheet'" />
+        <link href="../assets/css/home.css?v=20261215noon" rel="preload" as="style" data-async-css onload="this.rel='stylesheet'" />
+        <link href="../assets/css/home-noon.css?v=20261214d" rel="stylesheet" />
         <script>
             /* Stylesheets load async so the inline critical CSS can paint the
                skeleton immediately. Each preload is swapped to a real
@@ -155,6 +158,12 @@
                ============================================ */
             .hm-page { display: flex; flex-direction: column; background: var(--color-bg, #FFFFFF); min-height: 100vh; }
             .hm-content { display: flex; flex-direction: column; gap: 0; padding: 0; max-width: 100%; }
+            /* Keep the slider's first measurement in sync with the desktop
+               page container (home-noon.css). Inline so it wins before the
+               deferred home.js initialises the hero carousel. */
+            @media (min-width: 1024px) {
+                .hm-content { padding-inline: 48px; max-width: 1440px; margin-inline: auto; box-sizing: border-box; }
+            }
             .hm-skeleton { display: none; flex-direction: column; gap: 0; width: 100%; max-width: 100%; padding: 0; }
             .hm-skeleton-block { width: 100%; flex: 0 0 auto; }
             body.home-loading .hm-content, body.home-hydrating .hm-content { display: flex; }
@@ -539,6 +548,7 @@
                 </div>
             </div>
         </footer>
+        
 
         <nav class="bottom-nav"></nav>
 
@@ -571,15 +581,15 @@
             },1200);
         </script>
 
-        <script defer src="../assets/js/noon-shell.js?v=20260913f"></script>
+        <script defer src="../assets/js/noon-shell.js?v=20261217a"></script>
         <script defer src="../assets/js/skeleton-loader.js?v=20260723"></script>
-        <script defer src="../assets/js/store.js?v=20261015-imghosts"></script>
+        <script defer src="../assets/js/store.js?v=20261127-perf2"></script>
         <script defer src="../assets/js/pricing-engine.js?v=20260820"></script>
-        <script defer src="../assets/js/taager-integration.js?v=20261126d"></script>
+        <script defer src="../assets/js/taager-integration.js?v=20261127-perf2"></script>
         <script defer src="../assets/js/cart.js?v=20260912a"></script>
         <script defer src="../assets/vendor/supabase/supabase-js.js"></script>
-        <script defer src="../assets/js/supabase-client.js?v=20261126d"></script>
-        <script defer src="../assets/js/home.js?v=20261126d"></script>
+        <script defer src="../assets/js/supabase-client.js?v=20261127-perf2"></script>
+        <script defer src="../assets/js/home.js?v=20261215noon"></script>
         <script defer src="../assets/js/hs-view.js?v=20261126d"></script>
         <script>
         document.addEventListener("load", function(e) {
@@ -646,6 +656,58 @@
             });
         };
         document.body.appendChild(gcScript);
+        </script>
+        <script>
+        /* Hero slides are generated with loading="lazy" and some use a weserv
+           proxy. The carousel can reach a slide before lazy loading starts,
+           leaving the top slider blank. Make them eager and use the original
+           image source for weserv URLs (some proxied webp renders come out blank). */
+        (function () {
+          function originalFromWeserv(src) {
+            var m = String(src || '').match(/[?&]url=([^&]+)/);
+            if (!m) return '';
+            try { return 'https://' + decodeURIComponent(m[1]); } catch (e) { return ''; }
+          }
+          function fixHeroImg(img) {
+            if (!img) return;
+            if (img.loading !== 'eager') img.loading = 'eager';
+            try { img.decoding = 'async'; } catch (e) {}
+            if (img.__budaHeroFixed) return;
+            img.__budaHeroFixed = true;
+            var src = img.getAttribute('src') || '';
+            if (src.indexOf('images.weserv.nl') !== -1) {
+              var orig = originalFromWeserv(src);
+              if (orig) {
+                img.addEventListener('error', function onErr() {
+                  img.removeEventListener('error', onErr);
+                  if ((img.getAttribute('src') || '') !== orig) img.src = orig;
+                });
+                if ((img.getAttribute('src') || '') !== orig) img.src = orig;
+              }
+            }
+            // If browser marked it complete but it has no pixels, retry once.
+            img.addEventListener('load', function () {
+              if (img.naturalWidth === 0) {
+                var cur = img.getAttribute('src') || '';
+                var orig = originalFromWeserv(cur);
+                if (orig && cur !== orig) img.src = orig;
+              }
+            });
+          }
+          function eagerHero() {
+            var imgs = document.querySelectorAll('.hm-hero-slide img, .hm-hero-clone img');
+            for (var i = 0; i < imgs.length; i++) fixHeroImg(imgs[i]);
+          }
+          eagerHero();
+          var root = document.getElementById('hm-content');
+          if (root && window.MutationObserver) {
+            new MutationObserver(eagerHero).observe(root, { childList: true, subtree: true });
+          }
+          document.addEventListener('css-ready', eagerHero);
+          window.addEventListener('load', eagerHero);
+          setTimeout(eagerHero, 800);
+          setTimeout(eagerHero, 2000);
+        })();
         </script>
     </body>
 </html>
