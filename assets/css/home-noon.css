@@ -1,0 +1,1820 @@
+/* ============================================================
+   BudoQ Home — Noon-inspired visual refresh
+   Loaded only by pages/home.html, after home.css.
+   Visual only: no layout logic, no JavaScript, RTL preserved.
+   Scope: .hm-page / #hm-content only.
+   ============================================================ */
+
+/* ------------------------------------------------------------
+   0) TYPOGRAPHY
+   Cairo for headings + prices, Tajawal for body copy.
+   ------------------------------------------------------------ */
+.hm-page {
+  font-family: "Tajawal", "Plus Jakarta Sans", Manrope, sans-serif;
+  color: #1b1b1b;
+  background: #ffffff;
+}
+.hm-page h1,
+.hm-page h2,
+.hm-page h3,
+.hm-page .hm-section-head h2,
+.hm-page .hm-cats-head h2,
+.hm-page .hm-shein-title,
+.hm-page .hm-sec-title,
+.hm-page .buda-mega-col-title,
+.hm-page .noon-price,
+.hm-page .hm-shein-current,
+.hm-page .buda-mega-product-price {
+  font-family: "Cairo", "Plus Jakarta Sans", Manrope, sans-serif;
+}
+.hm-page .noon-title,
+.hm-page .hm-shein-card-info h4,
+.hm-page .buda-mega-product-name,
+.hm-page .noon-seller,
+.hm-page .noon-installment,
+.hm-page .noon-badge-item {
+  font-family: "Tajawal", "Plus Jakarta Sans", Manrope, sans-serif;
+}
+
+/* ------------------------------------------------------------
+   1) FLAT SURFACES — no borders, no shadows, no separators
+   ------------------------------------------------------------ */
+.hm-page hr,
+.hm-page .hm-section hr,
+.hm-page #hm-content > hr {
+  display: none !important;
+  border: 0 !important;
+}
+
+.hm-page .hm-section,
+.hm-page .hm-section-head,
+.hm-page .hm-section-body,
+.hm-page .hm-shein-trend-head,
+.hm-page .hm-shein-trend-body,
+.hm-page .hm-shein-deal-head,
+.hm-page .hm-shein-deal-body,
+.hm-page .hm-shein-style-head,
+.hm-page .hm-shein-style-body,
+.hm-page .hm-smart-cats,
+.hm-page .hm-brands-showcase,
+.hm-page .hm-cat-rail,
+.hm-page .hm-cats-wrap,
+.hm-page .hm-cats-section,
+.hm-page .hm-cats-body,
+.hm-page .buda-mega-offers,
+.hm-page .buda-mega-col,
+.hm-page .hm-banner-wrap,
+.hm-page .hm-banner,
+.hm-page .buda-mega-banner {
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+.hm-page .hm-section,
+.hm-page .hm-shein-trend,
+.hm-page .hm-smart-cats,
+.hm-page .hm-brands-showcase,
+.hm-page .hm-cat-rail,
+.hm-page .hm-cats-section,
+.hm-page .buda-mega-col,
+.hm-page .buda-mega-offers {
+  background: #ffffff !important;
+}
+
+.hm-page .hm-section {
+  border-radius: 0 !important;
+  overflow: visible !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+.hm-page .hm-section-head {
+  padding: 0 0 14px !important;
+  gap: 12px;
+  align-items: center;
+}
+.hm-page .hm-section-body {
+  padding: 0 !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+.hm-page .hm-shein-trend-head {
+  padding: 0 0 14px !important;
+  gap: 8px;
+  align-items: center;
+}
+.hm-page .hm-shein-trend-body,
+.hm-page .hm-shein-deal-body,
+.hm-page .hm-shein-style-body {
+  padding: 0 !important;
+}
+
+/* Section rhythm — flat white page, 40px between sections. */
+.hm-page .hm-content > .hm-section {
+  margin: 0 16px 40px !important;
+}
+.hm-page .hm-content > .buda-mega-offers {
+  margin: 0 16px 40px !important;
+}
+.hm-page .hm-content > .hm-banner-wrap {
+  margin: 0 0 40px !important;
+}
+.hm-page .hm-content > .hm-cats-wrap {
+  margin-bottom: 40px !important;
+}
+@media (min-width: 768px) {
+  .hm-page .hm-content > .hm-section,
+  .hm-page .hm-content > .buda-mega-offers {
+    margin: 0 0 40px !important;
+  }
+  .hm-page .hm-content > .hm-banner-wrap {
+    padding: 0 !important;
+  }
+}
+
+/* ------------------------------------------------------------
+   2) SECTION HEADINGS — large, bold, outside any box
+   ------------------------------------------------------------ */
+.hm-page .hm-section-head h2,
+.hm-page .hm-shein-title,
+.hm-page .hm-sec-title {
+  font-size: 26px !important;
+  line-height: 1.35 !important;
+  font-weight: 800 !important;
+  color: #1b1b1b !important;
+  margin: 0 !important;
+  text-align: right;
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+}
+.hm-page .hm-shein-title {
+  /* the section markup carries inline colour, keep it neutral */
+  color: #1b1b1b !important;
+}
+.hm-page .hm-shein-badge {
+  border: 0 !important;
+  background: #f3f4f6 !important;
+  color: #6b7280 !important;
+  font-family: "Tajawal", sans-serif;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  padding: 3px 10px !important;
+  border-radius: 999px !important;
+  margin: 0 !important;
+}
+.hm-page .hm-section-head a,
+.hm-page .hm-view-all,
+.hm-page .hm-shein-trend-head .hm-view-all {
+  font-family: "Tajawal", sans-serif !important;
+  color: #6b7280 !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  text-decoration: none !important;
+}
+.hm-page .hm-section-head a:hover,
+.hm-page .hm-view-all:hover {
+  color: #1b1b1b !important;
+  text-decoration: none !important;
+}
+@media (min-width: 1024px) {
+  .hm-page .hm-section-head h2,
+  .hm-page .hm-shein-title,
+  .hm-page .hm-sec-title {
+    font-size: 28px !important;
+  }
+}
+
+/* ------------------------------------------------------------
+   3) PRODUCT CARD — bigger, calmer, Noon-like
+   ------------------------------------------------------------ */
+.hm-page .hm-carousel > .noon-product-card {
+  flex: 0 0 165px !important;
+  min-width: 165px !important;
+  max-width: 165px !important;
+  width: 165px !important;
+}
+@media (min-width: 768px) {
+  .hm-page .hm-carousel > .noon-product-card {
+    flex: 0 0 190px !important;
+    min-width: 190px !important;
+    max-width: 190px !important;
+    width: 190px !important;
+  }
+}
+@media (min-width: 1024px) {
+  .hm-page .hm-carousel > .noon-product-card {
+    flex: 0 0 213px !important;
+    min-width: 213px !important;
+    max-width: 213px !important;
+    width: 213px !important;
+  }
+}
+
+.hm-page .noon-product-card {
+  background: #ffffff !important;
+  border: 1px solid #eeeeee !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+  overflow: hidden !important;
+  transition: border-color 0.15s ease !important;
+}
+.hm-page .noon-product-card:hover {
+  transform: none !important;
+  box-shadow: none !important;
+  border-color: #e5e5e5 !important;
+}
+
+/* image area */
+.hm-page .noon-product-media-wrap {
+  position: relative !important;
+  background: #f7f7f7 !important;
+}
+.hm-page .noon-product-media {
+  aspect-ratio: 3 / 4 !important;
+  background: #f7f7f7 !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+}
+.hm-page .noon-product-media img,
+.hm-page .noon-gallery-img {
+  object-fit: contain !important;
+  background: #f7f7f7 !important;
+  padding: 10px !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+.hm-page .noon-gallery-img {
+  position: absolute !important;
+  inset: 0 !important;
+}
+
+/* wishlist heart — top-left white circle */
+.hm-page .noon-wishlist-btn {
+  top: 8px !important;
+  left: 8px !important;
+  right: auto !important;
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: #ffffff !important;
+  color: #1b1b1b !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+.hm-page .noon-wishlist-btn:hover,
+.hm-page .noon-wishlist-btn.is-active {
+  transform: none !important;
+  background: #ffffff !important;
+  color: #e11d48 !important;
+  border: 0 !important;
+}
+.hm-page .noon-wishlist-btn .material-icons-outlined {
+  font-size: 18px !important;
+}
+
+/* add-to-cart square — under the image, bottom-left */
+.hm-page .noon-add-square {
+  left: 8px !important;
+  bottom: 8px !important;
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  border: 1px solid #e5e7eb !important;
+  border-radius: 10px !important;
+  background: #ffffff !important;
+  color: #1b1b1b !important;
+  box-shadow: none !important;
+  font-size: 22px !important;
+  font-weight: 500 !important;
+}
+.hm-page .noon-add-square:hover {
+  background: #f7f7f7 !important;
+  color: #1b1b1b !important;
+  border-color: #d1d5db !important;
+  transform: none !important;
+}
+
+/* one quiet badge only; no purple/red price bubbles above the image */
+.hm-page .noon-product-media-wrap .buda-badge {
+  display: none !important;
+}
+.hm-page .noon-product-media-wrap .buda-badge-official {
+  top: 8px !important;
+  right: 8px !important;
+  left: auto !important;
+  background: #0e5c4b !important;
+  color: #ffffff !important;
+  border-radius: 4px !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  padding: 3px 8px !important;
+  line-height: 1.4 !important;
+}
+.hm-page .noon-variants-badge {
+  right: 8px !important;
+  left: auto !important;
+  bottom: 8px !important;
+  background: #ffffff !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1) !important;
+}
+.hm-page .noon-variants-badge .noon-variants-count {
+  color: #1b1b1b !important;
+  font-size: 11px !important;
+}
+
+/* card body */
+.hm-page .noon-product-body {
+  display: grid !important;
+  gap: 5px !important;
+  padding: 12px 12px 14px !important;
+  background: #ffffff !important;
+}
+.hm-page .noon-title {
+  margin: 0 !important;
+  min-height: 45px !important;
+  font-size: 15px !important;
+  line-height: 1.5 !important;
+  font-weight: 500 !important;
+  color: #1b1b1b !important;
+  display: -webkit-box !important;
+  -webkit-line-clamp: 2 !important;
+  line-clamp: 2 !important;
+  -webkit-box-orient: vertical !important;
+  overflow: hidden !important;
+}
+.hm-page .noon-seller {
+  margin: 0 !important;
+  font-size: 11px !important;
+  font-weight: 400 !important;
+  color: #9ca3af !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* rating: green star, dark score, pale pill for the count */
+.hm-page .noon-rating-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  justify-self: start !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  color: #1b1b1b !important;
+  line-height: 18px !important;
+}
+.hm-page .noon-rating-stars {
+  color: #16a34a !important;
+  font-size: 13px !important;
+}
+.hm-page .noon-rating-count {
+  background: #f3f4f6 !important;
+  color: #4b5563 !important;
+  border-radius: 999px !important;
+  padding: 0 6px !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  line-height: 18px !important;
+}
+
+/* price line */
+.hm-page .noon-price-line {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: baseline !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+  margin-top: 2px !important;
+}
+.hm-page .noon-price {
+  margin: 0 !important;
+  font-size: 20px !important;
+  font-weight: 800 !important;
+  color: #000000 !important;
+  line-height: 1.2 !important;
+  white-space: nowrap;
+}
+.hm-page .noon-price .noon-currency {
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  color: #1b1b1b !important;
+}
+.hm-page .noon-price-compare {
+  display: inline-flex !important;
+  align-items: baseline !important;
+  gap: 6px !important;
+}
+.hm-page .noon-old-price {
+  font-size: 13px !important;
+  color: #9ca3af !important;
+  text-decoration: line-through !important;
+  white-space: nowrap;
+}
+.hm-page .noon-old-price .noon-currency {
+  font-size: 11px !important;
+  color: #9ca3af !important;
+}
+.hm-page .noon-discount-pill {
+  background: transparent !important;
+  color: #16a34a !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+}
+
+/* installment + delivery — quiet grey small print */
+.hm-page .noon-installment {
+  margin: 0 !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  color: #4b5563 !important;
+  gap: 0 !important;
+}
+.hm-page .noon-installment .material-icons-outlined {
+  display: none !important;
+}
+.hm-page .noon-badges {
+  height: 18px !important;
+  margin-top: 0 !important;
+}
+.hm-page .noon-badge-item {
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  color: #4b5563 !important;
+  gap: 0 !important;
+}
+.hm-page .noon-badge-item .material-icons-outlined {
+  display: none !important;
+}
+
+/* carousel spacing + visible white round arrows on desktop */
+.hm-page .hm-carousel {
+  gap: 20px !important;
+  padding: 4px 2px 8px !important;
+  scroll-padding-inline: 8px;
+}
+@media (min-width: 1024px) {
+  .hm-page .hm-carousel-nav {
+    display: flex !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px !important;
+    border: 1px solid #eeeeee !important;
+    background: #ffffff !important;
+    color: #1b1b1b !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08) !important;
+  }
+  .hm-page .hm-carousel-nav.prev {
+    right: -8px !important;
+  }
+  .hm-page .hm-carousel-nav.next {
+    left: -8px !important;
+  }
+}
+
+/* ------------------------------------------------------------
+   3b) SHEIN-STYLE PRODUCT ROWS — same card rules
+   ------------------------------------------------------------ */
+.hm-page .hm-shein-grid {
+  gap: 14px !important;
+  padding: 4px 0 8px !important;
+}
+.hm-page .hm-shein-card,
+.hm-page .hm-shein-deal-mini,
+.hm-page .hm-shein-side-card {
+  flex: 0 0 165px !important;
+  width: 165px !important;
+  max-width: 165px !important;
+  background: #ffffff !important;
+  border: 1px solid #eeeeee !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+  overflow: hidden !important;
+  position: relative !important;
+}
+@media (min-width: 768px) {
+  .hm-page .hm-shein-card,
+  .hm-page .hm-shein-deal-mini,
+  .hm-page .hm-shein-side-card {
+    flex: 0 0 190px !important;
+    width: 190px !important;
+    max-width: 190px !important;
+  }
+}
+@media (min-width: 1024px) {
+  .hm-page .hm-shein-card,
+  .hm-page .hm-shein-deal-mini,
+  .hm-page .hm-shein-side-card {
+    flex: 0 0 213px !important;
+    width: 213px !important;
+    max-width: 213px !important;
+  }
+}
+.hm-page .hm-shein-card-img {
+  aspect-ratio: 3 / 4 !important;
+  background: #f7f7f7 !important;
+  border-radius: 10px !important;
+  overflow: hidden !important;
+}
+.hm-page .hm-shein-card-img img,
+.hm-page .hm-shein-deal-mini-img img,
+.hm-page .hm-shein-side-img img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain !important;
+  background: #f7f7f7 !important;
+  padding: 10px !important;
+}
+.hm-page .hm-shein-wish {
+  top: 8px !important;
+  left: 8px !important;
+  right: auto !important;
+  width: 32px !important;
+  height: 32px !important;
+  background: #ffffff !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  color: #1b1b1b !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12) !important;
+}
+.hm-page .hm-shein-wish:hover,
+.hm-page .hm-shein-wish.active {
+  color: #e11d48 !important;
+  background: #ffffff !important;
+}
+/* Remove the red discount bubble above the image. */
+.hm-page .hm-shein-discount {
+  display: none !important;
+}
+.hm-page .hm-shein-card-info {
+  position: relative !important;
+  padding: 12px 12px 14px !important;
+  background: #ffffff !important;
+}
+.hm-page .hm-shein-card-info h4 {
+  margin: 0 0 6px !important;
+  min-height: 45px !important;
+  font-size: 15px !important;
+  font-weight: 500 !important;
+  line-height: 1.5 !important;
+  color: #1b1b1b !important;
+  display: -webkit-box !important;
+  -webkit-line-clamp: 2 !important;
+  line-clamp: 2 !important;
+  -webkit-box-orient: vertical !important;
+  overflow: hidden !important;
+}
+.hm-page .hm-shein-price {
+  display: flex !important;
+  align-items: baseline !important;
+  gap: 8px !important;
+  flex-wrap: wrap !important;
+  margin: 0 !important;
+}
+.hm-page .hm-shein-current {
+  font-size: 20px !important;
+  font-weight: 800 !important;
+  color: #000000 !important;
+  line-height: 1.2 !important;
+}
+.hm-page .hm-shein-current .noon-currency {
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  color: #1b1b1b !important;
+}
+.hm-page .hm-shein-old {
+  font-size: 13px !important;
+  color: #9ca3af !important;
+  text-decoration: line-through !important;
+}
+.hm-page .hm-shein-old .noon-currency {
+  font-size: 11px !important;
+  color: #9ca3af !important;
+}
+/* turn the wide add button into the small white square on the image */
+.hm-page .hm-shein-add {
+  position: absolute !important;
+  top: -44px !important;
+  left: -4px !important;
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  padding: 0 !important;
+  border: 1px solid #e5e7eb !important;
+  border-radius: 10px !important;
+  background: #ffffff !important;
+  color: #1b1b1b !important;
+  font-size: 0 !important;
+  line-height: 1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  z-index: 4 !important;
+  overflow: hidden !important;
+}
+.hm-page .hm-shein-add::before {
+  content: "+";
+  font-family: "Tajawal", sans-serif;
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1;
+  color: #1b1b1b;
+}
+.hm-page .hm-shein-add:hover {
+  background: #f7f7f7 !important;
+  border-color: #d1d5db !important;
+}
+
+/* ------------------------------------------------------------
+   4) THE THREE MEGA COLUMNS — big titles outside, pastel 2×2 tiles
+   ------------------------------------------------------------ */
+.hm-page .buda-mega-offers {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 34px !important;
+  width: auto;
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+.hm-page .buda-mega-col {
+  display: block !important;
+  flex: none !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  overflow: visible !important;
+}
+.hm-page .buda-mega-col-title {
+  display: block !important;
+  margin: 0 0 14px !important;
+  font-family: "Cairo", sans-serif !important;
+  font-size: 0 !important; /* old label visually hidden, replaced below */
+  line-height: 1.35 !important;
+  font-weight: 800 !important;
+  color: #1b1b1b !important;
+  white-space: nowrap !important;
+}
+.hm-page .buda-mega-col-title .material-icons-outlined {
+  display: inline-block !important;
+  vertical-align: middle !important;
+  font-size: 24px !important;
+  line-height: 1 !important;
+  margin-left: 8px !important;
+  color: #7c3aed !important;
+}
+.hm-page .buda-mega-col-title::after {
+  display: inline !important;
+  vertical-align: middle !important;
+  font-family: "Cairo", sans-serif !important;
+  font-size: 26px !important;
+  font-weight: 800 !important;
+  color: #1b1b1b !important;
+  line-height: 1.35 !important;
+}
+.hm-page .buda-mega-col-1 .buda-mega-col-title::after {
+  content: "\0627\0644\0623\0639\0644\0649\0020\0645\0628\064A\0639\0627\064B"; /* الأعلى مبيعاً */
+}
+.hm-page .buda-mega-col-2 .buda-mega-col-title::after {
+  content: "\0639\0631\0648\0636\0020\0627\0644\064A\0648\0645"; /* عروض اليوم */
+}
+.hm-page .buda-mega-col-3 .buda-mega-col-title::after {
+  content: "\0643\0648\0628\0648\0646\0627\062A\0020\0648\062E\0635\0648\0645\0627\062A"; /* كوبونات وخصومات */
+}
+
+.hm-page .buda-mega-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+}
+.hm-page .buda-mega-product {
+  position: relative !important;
+  padding: 10px !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: #f5f3ff !important;
+  box-shadow: none !important;
+  overflow: hidden !important;
+  transition: none !important;
+}
+.hm-page .buda-mega-col-2 .buda-mega-product {
+  background: #fdf2f8 !important;
+}
+.hm-page .buda-mega-col-3 .buda-mega-product {
+  background: #f0fdf4 !important;
+}
+.hm-page .buda-mega-product:hover {
+  transform: none !important;
+  box-shadow: none !important;
+}
+.hm-page .buda-mega-product-img-wrap {
+  aspect-ratio: 1 / 1 !important;
+  background: #ffffff !important;
+  border-radius: 8px !important;
+  overflow: hidden !important;
+}
+.hm-page .buda-mega-product-img {
+  width: 100% !important;
+  height: 100% !important;
+  aspect-ratio: auto !important;
+  object-fit: contain !important;
+  background: #ffffff !important;
+  padding: 6px !important;
+}
+.hm-page .buda-mega-product-badge,
+.hm-page .buda-mega-stamp {
+  display: none !important;
+}
+.hm-page .buda-mega-rank {
+  top: 8px !important;
+  left: 8px !important;
+  width: 20px !important;
+  height: 20px !important;
+  border: 0 !important;
+  background: #ffffff !important;
+  color: #6b7280 !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  box-shadow: none !important;
+}
+.hm-page .buda-mega-product-info {
+  padding: 8px 4px 2px !important;
+}
+.hm-page .buda-mega-product-name {
+  margin: 0 0 4px !important;
+  min-height: 36px !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  line-height: 1.4 !important;
+  color: #1b1b1b !important;
+}
+.hm-page .buda-mega-product-price {
+  font-size: 18px !important;
+  font-weight: 800 !important;
+  color: #000000 !important;
+  white-space: nowrap;
+}
+.hm-page .buda-mega-product-price .noon-currency {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  color: #1b1b1b !important;
+}
+.hm-page .buda-mega-product-old {
+  margin-right: 4px !important;
+  font-size: 12px !important;
+  color: #9ca3af !important;
+}
+.hm-page .buda-mega-product-old .noon-currency {
+  font-size: 10px !important;
+}
+.hm-page .buda-mega-product-discount {
+  margin-right: 4px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: #16a34a !important;
+  background: transparent !important;
+  padding: 0 !important;
+}
+
+/* coupon banners: stacked, 16px radius, no frame */
+.hm-page .buda-mega-banners {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 16px !important;
+}
+.hm-page .buda-mega-banner {
+  aspect-ratio: 16 / 10 !important;
+  border: 0 !important;
+  border-radius: 16px !important;
+  overflow: hidden !important;
+  background: #f7f7f7 !important;
+  box-shadow: none !important;
+  transition: none !important;
+}
+.hm-page .buda-mega-banner:hover {
+  transform: none !important;
+  box-shadow: none !important;
+}
+.hm-page .buda-coupon {
+  border: 0 !important;
+}
+.hm-page .buda-coupon::before,
+.hm-page .buda-coupon::after,
+.hm-page .buda-coupon-tag {
+  display: none !important;
+}
+
+@media (min-width: 1024px) {
+  .hm-page .buda-mega-offers {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    align-items: start !important;
+    gap: 28px !important;
+  }
+  .hm-page .buda-mega-col-title::after {
+    font-size: 28px !important;
+  }
+  .hm-page .buda-mega-col-title .material-icons-outlined {
+    font-size: 26px !important;
+  }
+}
+
+/* ------------------------------------------------------------
+   5) INNER BANNERS — rounded, flat, no frame
+   ------------------------------------------------------------ */
+.hm-page .hm-banner {
+  border-radius: 16px !important;
+  overflow: hidden !important;
+}
+.hm-page .hm-banner .ad-badge {
+  background: rgba(0, 0, 0, 0.25) !important;
+  color: rgba(255, 255, 255, 0.7) !important;
+}
+
+/* ------------------------------------------------------------
+   6) DESKTOP ONLY (≥1024px) — container, hero, category rail
+   Mobile below 1024px is deliberately untouched.
+   ------------------------------------------------------------ */
+@media (min-width: 1024px) {
+  /* one real page container; no full-bleed negative margins */
+  .hm-page .hm-content {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    width: 100% !important;
+    max-width: 1440px !important;
+    margin-inline: auto !important;
+    padding-inline: 48px !important;
+    box-sizing: border-box !important;
+    gap: 0 !important;
+    min-width: 0 !important;
+    overflow-x: clip;
+  }
+  .hm-page .hm-content > * {
+    grid-column: 1 / -1;
+    order: 0 !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+  .hm-page .hm-content > .hm-features-desktop,
+  .hm-page .hm-content > .hm-features-wrap {
+    display: none !important;
+  }
+
+  /* top announcement inside the container, same width as the grid */
+  .hm-page .hm-content > .hm-banner-top-wrap {
+    margin: 0 0 16px !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+  }
+  .hm-page .hm-banner-top-wrap > a {
+    display: block !important;
+    height: 80px !important;
+    border-radius: 16px !important;
+    overflow: hidden !important;
+    background: #f7f5ff !important;
+  }
+  .hm-page .hm-banner-top-wrap .hm-banner-img,
+  .hm-page .hm-banner-top-wrap .hm-banner-img img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    border-radius: 16px !important;
+  }
+  .hm-page .hm-banner-top {
+    border: 0 !important;
+    border-radius: 16px !important;
+    background: #f7f5ff !important;
+    padding: 14px 20px !important;
+  }
+
+  /* hero + optional static side banner (left), same height */
+  .hm-page .hm-content > .hm-hero-wrap,
+  .hm-page .hm-skeleton > .hm-hero-wrap {
+    margin: 0 0 40px !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    flex: none !important;
+  }
+  .hm-page .hm-hero {
+    height: clamp(230px, 21vw, 300px) !important;
+    aspect-ratio: auto !important;
+    max-height: none !important;
+    border-radius: 16px !important;
+    overflow: visible !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  .hm-page .hm-hero-track {
+    height: 100% !important;
+    border-radius: 16px !important;
+    overflow: visible !important;
+  }
+  .hm-page .hm-hero-slide,
+  .hm-page .hm-hero-slide-img {
+    height: 100% !important;
+    border-radius: 0 !important;
+  }
+  .hm-page .hm-hero-slide-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  /* pagination dots sit below the slider */
+  .hm-page .hm-hero-bar-wrap {
+    bottom: -22px !important;
+    gap: 8px !important;
+  }
+  .hm-page .hm-hero-bar,
+  .hm-page .hm-hero-bar.active {
+    width: 7px !important;
+    min-width: 7px !important;
+    height: 7px !important;
+    border-radius: 50% !important;
+  }
+  .hm-page .hm-hero-bar {
+    background: #d1d5db !important;
+  }
+  .hm-page .hm-hero-bar.active {
+    background: #7c3aed !important;
+  }
+  .hm-page .hm-hero-bar-fill {
+    display: none !important;
+  }
+  .hm-page .hm-hero-arrow {
+    display: flex !important;
+    width: 44px !important;
+    height: 44px !important;
+    background: #ffffff !important;
+    border: 0 !important;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14) !important;
+    color: #1b1b1b !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+  }
+  .hm-page .hm-hero-arrow:hover {
+    background: #ffffff !important;
+    color: #1b1b1b !important;
+  }
+
+  /* if an extra fixed ad banner is rendered, place it left of the hero */
+  .hm-page .hm-content:has(> .buda-home-banner-wrap) {
+    grid-template-columns: minmax(0, 1fr) 300px !important;
+    column-gap: 20px !important;
+  }
+  .hm-page .hm-content:has(> .buda-home-banner-wrap) > .hm-hero-wrap {
+    grid-column: 1 / 2 !important;
+  }
+  .hm-page .hm-content:has(> .buda-home-banner-wrap) > .buda-home-banner-wrap {
+    display: block !important;
+    grid-column: 2 / 3 !important;
+    margin: 0 0 40px !important;
+    padding: 0 !important;
+    width: 100% !important;
+  }
+  .hm-page .hm-content:has(> .buda-home-banner-wrap) .buda-home-banner {
+    height: clamp(230px, 21vw, 300px) !important;
+    aspect-ratio: auto !important;
+    border-radius: 16px !important;
+    overflow: hidden !important;
+  }
+
+  /* category rail — inside the container, real tiles, arrows + dots */
+  .hm-page .hm-content > .hm-cats-wrap,
+  .hm-page .hm-skeleton > .hm-cats-wrap {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 0 40px !important;
+    padding: 0 !important;
+    flex: none !important;
+  }
+  .hm-page .hm-cats-section {
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+    display: block !important;
+  }
+  .hm-page .hm-cats-head {
+    display: block !important;
+    padding: 0 !important;
+    margin: 0 0 16px !important;
+  }
+  .hm-page .hm-cats-head h2 {
+    font-family: "Cairo", sans-serif !important;
+    font-size: 28px !important;
+    line-height: 1.35 !important;
+    font-weight: 800 !important;
+    color: #1b1b1b !important;
+    margin: 0 !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+  .hm-page .hm-cats-body {
+    padding: 0 !important;
+  }
+  .hm-page .hm-cats-scroll-wrap {
+    position: relative !important;
+    display: block !important;
+    width: 100% !important;
+  }
+  .hm-page .hm-cats-scroll {
+    display: flex !important;
+    align-items: stretch !important;
+    gap: 16px !important;
+    padding: 4px 56px 12px !important;
+    overflow-x: auto !important;
+    scroll-snap-type: x mandatory !important;
+    scrollbar-width: none !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    direction: rtl;
+  }
+  .hm-page .hm-cats-scroll::-webkit-scrollbar {
+    display: none !important;
+  }
+  .hm-page .hm-cats-pair {
+    display: contents !important;
+  }
+  .hm-page .hm-cat-card {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    gap: 0 !important;
+    border: 0 !important;
+    border-radius: 12px !important;
+    box-shadow: none !important;
+    scroll-snap-align: start !important;
+    text-decoration: none !important;
+    overflow: hidden !important;
+  }
+  .hm-page .hm-cat-card-img {
+    width: 100% !important;
+    height: 100px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    overflow: hidden !important;
+  }
+  .hm-page .hm-cat-card-img img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+    display: block !important;
+  }
+  .hm-page .hm-cat-card-name {
+    display: block !important;
+    width: 100% !important;
+    margin-top: 8px !important;
+    font-family: "Tajawal", sans-serif !important;
+    font-size: 15px !important;
+    font-weight: 600 !important;
+    line-height: 1.4 !important;
+    color: #1b1b1b !important;
+    text-align: center !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  /* visible white circular arrows at both ends */
+  .hm-page .hm-cats-wrap .hm-cats-btn {
+    display: flex !important;
+    position: absolute !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    z-index: 6 !important;
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px !important;
+    min-height: 40px !important;
+    padding: 0 !important;
+    border: 1px solid #eeeeee !important;
+    border-radius: 50% !important;
+    background: #ffffff !important;
+    color: #1b1b1b !important;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1) !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 16px !important;
+    cursor: pointer !important;
+  }
+  .hm-page .hm-cats-wrap .hm-cats-btn.prev {
+    right: 4px !important;
+    left: auto !important;
+  }
+  .hm-page .hm-cats-wrap .hm-cats-btn.next {
+    left: 4px !important;
+    right: auto !important;
+  }
+  /* flip the chevrons so prev points right and next points left in RTL */
+  .hm-page .hm-cats-wrap .hm-cats-btn.prev,
+  .hm-page .hm-cats-wrap .hm-cats-btn.next {
+    direction: ltr;
+  }
+  .hm-page .hm-cats-wrap .hm-cats-btn:hover {
+    background: #ffffff !important;
+    color: #1b1b1b !important;
+  }
+  .hm-page .hm-cats-indicator {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    margin: 6px 0 0 !important;
+    min-height: 8px;
+  }
+  .hm-page .hm-cats-indicator span {
+    display: block !important;
+    width: 6px !important;
+    height: 6px !important;
+    border-radius: 50% !important;
+    background: #d1d5db !important;
+    transition: all 0.2s ease !important;
+  }
+  .hm-page .hm-cats-indicator span.active {
+    width: 18px !important;
+    border-radius: 3px !important;
+    background: #7c3aed !important;
+  }
+}
+
+/* ------------------------------------------------------------
+   7) SMALL POLISH
+   ------------------------------------------------------------ */
+.hm-page .hm-smart-cats {
+  width: 100% !important;
+  max-width: 100% !important;
+}
+.hm-page .hm-smart-cat-card {
+  box-shadow: none !important;
+}
+.hm-page .hm-smart-cat-card:hover {
+  box-shadow: none !important;
+}
+.hm-page .hm-cat-rail {
+  box-shadow: none !important;
+}
+
+/* ============================================================
+   8) ROUND 2 � feedback fixes (header, cards, categories, motion)
+   ============================================================ */
+
+/* ---- header: Noon/Amazon-like calm surface ---- */
+.app-header {
+  border-bottom: 1px solid #f0f0f0 !important;
+  box-shadow: none !important;
+  background: #ffffff !important;
+}
+.app-header .buda-header__inner {
+  gap: 18px !important;
+}
+.app-header .buda-header__nav-group {
+  gap: 14px !important;
+  align-items: center !important;
+}
+.app-header .buda-header__desktop-link {
+  font-family: "Tajawal", sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  color: #1b1b1b !important;
+  gap: 6px !important;
+  white-space: nowrap !important;
+}
+.app-header .buda-header__desktop-link:hover {
+  color: #7c3aed !important;
+}
+.app-header .buda-header__desktop-link svg {
+  width: 18px !important;
+  height: 18px !important;
+  stroke-width: 1.8 !important;
+}
+/* the icon-only wishlist + support bell duplicate the text links */
+.app-header .buda-header__wishlist,
+.app-header .buda-header__notif.buda-header__support {
+  display: none !important;
+}
+.app-header .buda-header__brand-name {
+  font-family: "Cairo", sans-serif !important;
+  font-weight: 800 !important;
+  color: #7c3aed !important;
+  letter-spacing: 0 !important;
+}
+.app-header .buda-search-box {
+  height: 40px !important;
+  border-radius: 10px !important;
+  border-color: #e5e7eb !important;
+  background: #ffffff !important;
+  box-shadow: none !important;
+}
+.app-header .buda-search-box:focus-within {
+  border-color: #7c3aed !important;
+  box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.08) !important;
+}
+.app-header .buda-search-rotator,
+.app-header .buda-search-rotator-track {
+  color: #9ca3af !important;
+  font-family: "Tajawal", sans-serif !important;
+  font-size: 13px !important;
+}
+
+/* category strip: no per-item carets, calmer type */
+.app-header .noon-catnav-caret {
+  display: none !important;
+}
+.app-header .noon-catnav-link {
+  font-family: "Tajawal", sans-serif !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  color: #1b1b1b !important;
+  padding: 0 12px !important;
+  height: 42px !important;
+  gap: 0 !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+}
+.app-header .noon-catnav-link:hover,
+.app-header .noon-catnav-item:hover > .noon-catnav-link {
+  color: #7c3aed !important;
+  background: transparent !important;
+}
+.app-header .noon-catnav-item {
+  border: 0 !important;
+}
+.app-header .noon-catnav-arrow {
+  border: 0 !important;
+  background: #ffffff !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08) !important;
+  color: #6b7280 !important;
+}
+/* hover panel: lighter, less copy, no media/brand clutter */
+.app-header .noon-mega {
+  background: #ffffff !important;
+  border: 1px solid #f0f0f0 !important;
+  border-radius: 12px !important;
+  box-shadow: 0 14px 40px rgba(17, 24, 39, 0.1) !important;
+}
+.app-header .noon-mega-inner {
+  padding: 18px 20px !important;
+}
+.app-header .noon-mega-cols {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 22px !important;
+}
+.app-header .noon-mega-group:nth-child(n + 3) {
+  display: none !important;
+}
+.app-header .noon-mega-media,
+.app-header .noon-mega-brands {
+  display: none !important;
+}
+.app-header .noon-mega-title {
+  font-family: "Cairo", sans-serif !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  color: #1b1b1b !important;
+  margin-bottom: 8px !important;
+}
+.app-header .noon-mega-links a {
+  font-family: "Tajawal", sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  color: #4b5563 !important;
+  line-height: 1.9 !important;
+}
+.app-header .noon-mega-links a:hover {
+  color: #7c3aed !important;
+}
+
+/* ---- stop the "alive" motion ---- */
+.hm-page .hm-fade,
+.hm-page .hm-reveal,
+.hm-page .hm-section {
+  animation: none !important;
+  transform: none !important;
+  opacity: 1 !important;
+}
+.hm-page .buda-pulse-dot {
+  display: none !important;
+}
+.hm-page .noon-product-card,
+.hm-page .hm-shein-card,
+.hm-page .buda-mega-product {
+  animation: none !important;
+}
+
+/* prevent carousel tracks from creating horizontal page overflow */
+.hm-page .hm-hero-wrap,
+.hm-page .hm-cats-wrap {
+  overflow: clip;
+}
+.hm-page .hm-hero {
+  overflow: hidden !important;
+}
+/* track is transformed; clipping must happen on .hm-hero (viewport box), not track */
+.hm-page .hm-hero-track {
+  overflow: visible !important;
+}
+
+
+/* ---- category names under the images: not needed ---- */
+.hm-page .hm-cat-card-name,
+.hm-page .hm-cat-rail-name {
+  display: none !important;
+}
+.hm-page .hm-cat-card {
+  padding-bottom: 8px !important;
+}
+
+/* ---- product card: image fills the tile ---- */
+.hm-page .noon-product-media img,
+.hm-page .noon-gallery-img {
+  padding: 0 !important;
+}
+.hm-page .noon-product-media-wrap {
+  padding: 0 !important;
+}
+.hm-page .noon-product-body {
+  padding: 10px 10px 12px !important;
+  gap: 4px !important;
+}
+.hm-page .noon-title {
+  min-height: 42px !important;
+}
+/* the rotating "badges" line is the text that keeps changing */
+.hm-page .noon-badges {
+  display: none !important;
+}
+
+/* heart: transparent until saved, then red */
+.hm-page .noon-wishlist-btn {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: #9ca3af !important;
+}
+.hm-page .noon-wishlist-btn:hover,
+.hm-page .noon-wishlist-btn.is-active,
+.hm-page .noon-wishlist-btn[aria-pressed="true"] {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: #e11d48 !important;
+}
+.hm-page .noon-wishlist-btn.is-active .material-icons-outlined,
+.hm-page .noon-wishlist-btn[aria-pressed="true"] .material-icons-outlined {
+  color: #e11d48 !important;
+}
+
+/* plus: transparent, just the glyph */
+.hm-page .noon-add-square {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: #1b1b1b !important;
+}
+.hm-page .noon-add-square:hover {
+  background: transparent !important;
+  border: 0 !important;
+  color: #7c3aed !important;
+  transform: none !important;
+}
+
+/* SHEIN-style cards: same transparent wishlist / plus treatment */
+.hm-page .hm-shein-wish {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: #9ca3af !important;
+}
+.hm-page .hm-shein-wish svg path {
+  fill: transparent !important;
+  stroke: currentColor !important;
+  stroke-width: 1.8 !important;
+}
+.hm-page .hm-shein-wish:hover,
+.hm-page .hm-shein-wish.active {
+  background: transparent !important;
+  color: #e11d48 !important;
+}
+.hm-page .hm-shein-wish.active svg path {
+  fill: #e11d48 !important;
+  stroke: #e11d48 !important;
+}
+.hm-page .hm-shein-add {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: #1b1b1b !important;
+}
+.hm-page .hm-shein-add:hover {
+  background: transparent !important;
+  color: #7c3aed !important;
+}
+.hm-page .hm-shein-card-img img,
+.hm-page .hm-shein-deal-mini-img img,
+.hm-page .hm-shein-side-img img {
+  padding: 0 !important;
+}
+
+/* product image hover, quiet */
+.hm-page .noon-product-card:hover,
+.hm-page .hm-shein-card:hover {
+  border-color: #d1d5db !important;
+}
+
+/* ---- desktop footer / page tail ---- */
+@media (min-width: 1024px) {
+  .app-shell {
+    padding-bottom: 0 !important;
+  }
+  .nsq-footer {
+    margin-top: 0 !important;
+  }
+  .hm-page .hm-content > .hm-section:last-child {
+    margin-bottom: 24px !important;
+  }
+}
+
+/* ------------------------------------------------------------
+   BudoQ Market Gallery — image-led electronics discovery
+   ------------------------------------------------------------ */
+.hm-page .hm-electronics-showcase {
+  --budoq-ink: #102044;
+  --budoq-cobalt: #2351d8;
+  --budoq-lime: #9be53f;
+  position: relative;
+  overflow: hidden !important;
+  padding: 20px !important;
+  border: 1px solid #dbe4ff !important;
+  border-radius: 16px !important;
+  background:
+    radial-gradient(circle at 4% 100%, rgba(155, 229, 63, 0.2), transparent 24%),
+    radial-gradient(circle at 98% 4%, rgba(62, 103, 231, 0.16), transparent 26%),
+    #f7f9ff !important;
+  box-shadow: 0 12px 30px rgba(24, 56, 141, 0.07) !important;
+}
+.hm-page .hm-electronics-showcase::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.42;
+  background-image: linear-gradient(rgba(35, 81, 216, 0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(35, 81, 216, 0.045) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.hm-page .hm-electronics-showcase-head {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 0 16px;
+}
+.hm-page .hm-electronics-showcase-title {
+  display: grid;
+  gap: 2px;
+}
+.hm-page .hm-electronics-eyebrow {
+  color: #4964ae;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+.hm-page .hm-electronics-showcase h2 {
+  margin: 0;
+  color: var(--budoq-ink);
+  font-family: "Cairo", sans-serif;
+  font-size: clamp(23px, 2.35vw, 30px);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+.hm-page .hm-electronics-view-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  color: var(--budoq-cobalt) !important;
+  font-size: 14px;
+  font-weight: 800;
+  text-decoration: none !important;
+}
+.hm-page .hm-electronics-view-all .material-icons-outlined {
+  font-size: 18px;
+  transition: transform 0.2s ease;
+}
+.hm-page .hm-electronics-view-all:hover .material-icons-outlined {
+  transform: translateX(-3px);
+}
+.hm-page .hm-electronics-view-all:focus-visible,
+.hm-page .hm-electronics-tile:focus-visible {
+  outline: 3px solid #2351d8;
+  outline-offset: 3px;
+}
+.hm-page .hm-electronics-tiles {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 10px;
+}
+.hm-page .hm-electronics-tile {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid rgba(15, 31, 71, 0.1);
+  border-radius: 11px;
+  background: #fff;
+  color: var(--budoq-ink);
+  box-shadow: 0 4px 12px rgba(24, 56, 141, 0.07);
+  text-decoration: none;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.hm-page .hm-electronics-tile:hover {
+  transform: translateY(-4px);
+  border-color: rgba(35, 81, 216, 0.45);
+  box-shadow: 0 11px 22px rgba(24, 56, 141, 0.16);
+}
+.hm-page .hm-electronics-tile-art {
+  position: relative;
+  display: grid;
+  aspect-ratio: 0.82;
+  overflow: hidden;
+  place-items: center;
+  background: #e6edff;
+}
+.hm-page .hm-electronics-tile-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 52%, rgba(10, 23, 55, 0.12));
+  pointer-events: none;
+}
+.hm-page .hm-electronics-tile-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+.hm-page .hm-electronics-tile:hover .hm-electronics-tile-art img {
+  transform: scale(1.055);
+}
+.hm-page .hm-electronics-tile-fallback {
+  display: none;
+  position: relative;
+  z-index: 1;
+  color: #fff;
+  font-size: 36px;
+}
+.hm-page .hm-electronics-tile-fallback.is-visible {
+  display: block;
+}
+.hm-page .hm-electronics-tile--cobalt .hm-electronics-tile-art { background: linear-gradient(145deg, #2b58e0, #153ca5); }
+.hm-page .hm-electronics-tile--teal .hm-electronics-tile-art { background: linear-gradient(145deg, #18b8b3, #087579); }
+.hm-page .hm-electronics-tile--violet .hm-electronics-tile-art { background: linear-gradient(145deg, #7754e8, #392496); }
+.hm-page .hm-electronics-tile--coral .hm-electronics-tile-art { background: linear-gradient(145deg, #ff7c62, #d6424e); }
+.hm-page .hm-electronics-tile--amber .hm-electronics-tile-art { background: linear-gradient(145deg, #f0a936, #bd6819); }
+.hm-page .hm-electronics-tile--sky .hm-electronics-tile-art { background: linear-gradient(145deg, #59b8ed, #2876bd); }
+.hm-page .hm-electronics-tile--ink .hm-electronics-tile-art { background: linear-gradient(145deg, #293d68, #111a34); }
+.hm-page .hm-electronics-tile-copy {
+  display: grid;
+  gap: 2px;
+  min-height: 59px;
+  padding: 9px 9px 10px;
+}
+.hm-page .hm-electronics-tile-copy strong {
+  overflow: hidden;
+  color: var(--budoq-ink);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hm-page .hm-electronics-tile-copy > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: #5d6f9b;
+  font-size: 10px;
+  font-weight: 700;
+}
+.hm-page .hm-electronics-tile-copy .material-icons-outlined {
+  font-size: 13px;
+}
+
+/* Refreshed carousel cards: dense information, square full-bleed imagery. */
+.hm-page .hm-carousel > .noon-product-card {
+  flex-basis: 170px !important;
+  min-width: 170px !important;
+  max-width: 170px !important;
+  width: 170px !important;
+}
+.hm-page .noon-product-card {
+  border: 1px solid #dfe5f1 !important;
+  border-radius: 13px !important;
+  box-shadow: 0 5px 16px rgba(17, 37, 83, 0.07) !important;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease !important;
+}
+.hm-page .noon-product-card:hover {
+  transform: translateY(-3px) !important;
+  border-color: #9fafe4 !important;
+  box-shadow: 0 14px 28px rgba(17, 37, 83, 0.14) !important;
+}
+.hm-page .noon-product-media {
+  aspect-ratio: 1 / 1 !important;
+  border-radius: 0 !important;
+  background: #edf1f9 !important;
+}
+.hm-page .noon-product-media img,
+.hm-page .noon-gallery-img {
+  padding: 0 !important;
+  object-fit: cover !important;
+  background: #edf1f9 !important;
+}
+.hm-page .noon-product-media-wrap .buda-badge-official {
+  top: 9px !important;
+  right: 9px !important;
+  left: auto !important;
+  padding: 4px 8px !important;
+  border-radius: 5px !important;
+  background: rgba(16, 32, 68, 0.9) !important;
+  font-size: 10px !important;
+}
+.hm-page .noon-wishlist-btn,
+.hm-page .noon-add-square {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 1px solid rgba(16, 32, 68, 0.12) !important;
+  background: rgba(255, 255, 255, 0.93) !important;
+  box-shadow: 0 2px 7px rgba(16, 32, 68, 0.12) !important;
+}
+.hm-page .noon-wishlist-btn {
+  color: #667085 !important;
+}
+.hm-page .noon-wishlist-btn:hover,
+.hm-page .noon-wishlist-btn.is-active,
+.hm-page .noon-wishlist-btn[aria-pressed="true"] {
+  background: #fff !important;
+  color: #e24661 !important;
+}
+.hm-page .noon-add-square {
+  color: #173778 !important;
+  font-size: 23px !important;
+  font-weight: 700 !important;
+}
+.hm-page .noon-add-square:hover {
+  border-color: #2351d8 !important;
+  background: #2351d8 !important;
+  color: #fff !important;
+}
+.hm-page .noon-variants-badge {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 3px !important;
+  padding: 4px 6px !important;
+  background: rgba(255, 255, 255, 0.95) !important;
+  border-radius: 5px !important;
+}
+.hm-page .noon-variants-badge .material-icons-outlined {
+  color: #2351d8;
+  font-size: 15px;
+}
+.hm-page .noon-product-body {
+  gap: 6px !important;
+  padding: 12px !important;
+}
+.hm-page .noon-title {
+  min-height: 44px !important;
+  color: #16213c !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  line-height: 1.55 !important;
+}
+.hm-page .noon-seller {
+  color: #71809e !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+}
+.hm-page .budoq-select-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 3px;
+  width: fit-content;
+  padding: 3px 6px;
+  border: 1px solid #d8e9bd;
+  border-radius: 5px;
+  background: #f2fae8;
+  color: #3d6c17;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.hm-page .budoq-select-mark .material-icons-outlined {
+  color: #65a224;
+  font-size: 13px;
+}
+.hm-page .noon-rating-pill {
+  gap: 3px !important;
+  color: #24324f !important;
+  font-size: 12px !important;
+}
+.hm-page .noon-rating-stars { color: #72aa2d !important; }
+.hm-page .noon-rating-count {
+  padding: 0 5px !important;
+  border-radius: 4px !important;
+  background: #eff3f8 !important;
+}
+.hm-page .noon-price {
+  color: #102044 !important;
+  font-size: 19px !important;
+}
+.hm-page .noon-discount-pill { color: #23803c !important; }
+.hm-page .noon-installment {
+  color: #50617f !important;
+  font-size: 11px !important;
+}
+.hm-page .noon-badges {
+  display: block !important;
+  height: 18px !important;
+  margin-top: 1px !important;
+}
+.hm-page .noon-badge-item {
+  color: #396626 !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+}
+.hm-page .noon-badge-item .material-icons-outlined {
+  display: inline-block !important;
+  color: #66a627 !important;
+  font-size: 13px !important;
+}
+@media (min-width: 768px) {
+  .hm-page .hm-carousel > .noon-product-card {
+    flex-basis: 204px !important;
+    min-width: 204px !important;
+    max-width: 204px !important;
+    width: 204px !important;
+  }
+}
+@media (min-width: 1024px) {
+  .hm-page .hm-carousel > .noon-product-card {
+    flex-basis: 224px !important;
+    min-width: 224px !important;
+    max-width: 224px !important;
+    width: 224px !important;
+  }
+}
+@media (max-width: 767px) {
+  .hm-page .hm-electronics-showcase {
+    padding: 16px !important;
+    border-radius: 13px !important;
+  }
+  .hm-page .hm-electronics-showcase-head { margin-bottom: 12px; }
+  .hm-page .hm-electronics-showcase h2 { font-size: 23px; }
+  .hm-page .hm-electronics-tiles {
+    display: flex;
+    overflow-x: auto;
+    margin: 0 -2px -3px;
+    padding: 2px 2px 7px;
+    scroll-padding-inline: 2px;
+    scroll-snap-type: inline mandatory;
+    scrollbar-width: none;
+  }
+  .hm-page .hm-electronics-tiles::-webkit-scrollbar { display: none; }
+  .hm-page .hm-electronics-tile {
+    flex: 0 0 126px;
+    scroll-snap-align: start;
+  }
+  .hm-page .hm-electronics-tile-copy { min-height: 56px; }
+  .hm-page .hm-electronics-tile-copy strong { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hm-page .hm-electronics-tile,
+  .hm-page .hm-electronics-tile-art img,
+  .hm-page .noon-product-card,
+  .hm-page .hm-electronics-view-all .material-icons-outlined {
+    transition: none !important;
+  }
+}

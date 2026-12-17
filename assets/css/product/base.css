@@ -67,20 +67,29 @@
 @media (min-width: 768px) {
   :root { --pdp-gutter: 18px; }
 }
+/* Desktop columns measured from noon.com PDP @1440x900:
+   content span 1377px = seller 296 + gap 32 + info 517 + gap 32 + gallery 500
+   (gallery 500 = stage 412 + gap 4 + thumb rail 84) */
 @media (min-width: 1200px) {
-  :root { --pdp-gutter: 22px; }
+  :root {
+    --pdp-gutter: 22px;
+    --pdp-shell-width: 1421px;
+    --pdp-gallery-col: 500px;
+    --pdp-seller-col: 296px;
+  }
 }
 @media (min-width: 1440px) {
   :root {
-    --pdp-gallery-col: 420px;
-    --pdp-seller-col: 320px;
+    --pdp-shell-width: 1421px;
+    --pdp-gallery-col: 500px;
+    --pdp-seller-col: 296px;
   }
 }
 @media (min-width: 1920px) {
   :root {
-    --pdp-shell-width: 1480px;
-    --pdp-gallery-col: 470px;
-    --pdp-seller-col: 340px;
+    --pdp-shell-width: 1796px;
+    --pdp-gallery-col: 633px;
+    --pdp-seller-col: 414px;
   }
 }
 
@@ -134,7 +143,7 @@
       "gallery info seller"
       "gallery variants seller";
     align-items: start;
-    gap: 0 24px;
+    gap: 0 32px;
   }
   .pdp-gallery-region { grid-area: gallery; order: initial; }
   .pdp-info-region { grid-area: info; order: initial; }
@@ -144,6 +153,10 @@
 
 @media (min-width: 1440px) {
   .pdp-buybox { gap: 0 32px; }
+}
+
+@media (min-width: 1920px) {
+  .pdp-buybox { gap: 0 24px; }
 }
 
 /* ---------- Sections below the buybox ---------- */
@@ -165,6 +178,79 @@
   font-size: 1rem;
   font-weight: 900;
   color: var(--pdp-ink);
+}
+
+/* Noon carousel module heading: h2 24px / 700 (measured on noon.com) */
+.pdp-carousel-section > .pdp-section-title {
+  margin: 0 0 14px;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--pdp-ink);
+}
+
+/* Noon jumbo/banner strip lives inside the info column (516 x 136 @1440) */
+#pdp-banner { padding: 0; background: transparent; box-shadow: none; }
+#pdp-banner .hm-banner-wide { aspect-ratio: 516 / 136; border-radius: 12px; }
+.pdp-jumbo {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 4px;
+  aspect-ratio: 516 / 136;
+  padding: 14px 18px;
+  border-radius: 12px;
+  overflow: hidden;
+  text-decoration: none;
+  background: linear-gradient(105deg, #1d2740 0%, #2a3a63 58%, #35497c 100%);
+  box-shadow: var(--pdp-shadow-sm);
+}
+.pdp-jumbo::after {
+  content: "";
+  position: absolute;
+  left: -46px;
+  top: -70px;
+  width: 190px;
+  height: 190px;
+  border-radius: 50%;
+  background: rgba(255, 212, 0, 0.22);
+  pointer-events: none;
+}
+.pdp-jumbo-tag {
+  position: relative;
+  z-index: 1;
+  background: #ffd400;
+  color: #101010;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+.pdp-jumbo-title {
+  position: relative;
+  z-index: 1;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: #fff;
+}
+.pdp-jumbo-sub {
+  position: relative;
+  z-index: 1;
+  font-size: 12px;
+  color: #cdd7ee;
+}
+.pdp-jumbo-cta {
+  position: relative;
+  z-index: 1;
+  margin-top: 4px;
+  background: #ffd400;
+  color: #101010;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 5px 14px;
+  border-radius: 999px;
 }
 
 /* ---------- Fade-in (used instead of any bounce/slide motion) ---------- */

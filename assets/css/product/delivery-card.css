@@ -3,7 +3,7 @@
    selected city + change action, and the trust/feature icon row.
    ============================================================ */
 
-.pdp-delivery { display: flex; flex-direction: column; gap: 10px; }
+.pdp-delivery { display: flex; flex-direction: column-reverse; gap: 10px; }
 
 .pdp-delivery-box {
   display: flex;

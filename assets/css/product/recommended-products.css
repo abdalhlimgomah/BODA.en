@@ -39,11 +39,13 @@
 }
 
 @media (min-width: 1200px) {
-  .pdp-carousel-track { gap: 14px; }
+  /* Noon PLP card slot = 225px (bordered box 217 + 4px margin each side),
+     measured on noon.com PDP carousels @1440x900. */
+  .pdp-carousel-track { gap: 8px; }
   .pdp-carousel-track > * {
-    min-width: 195px;
-    max-width: 195px;
-    width: 195px;
+    min-width: 217px;
+    max-width: 217px;
+    width: 217px;
   }
 }
 
@@ -72,6 +74,56 @@
 }
 
 .pdp-carousel-empty { color: var(--pdp-muted); font-size: 0.85rem; padding: 8px 0; }
+
+/* ---------- Noon PLP card typography (measured @1440: name 16/20, price 18/700) ---------- */
+@media (min-width: 1200px) {
+  /* Noon card box measured at 225 x 488 (slot 225 incl. 4px margins each side) */
+  .pdp-carousel-track .noon-product-card {
+    min-height: 488px;
+    display: flex;
+    flex-direction: column;
+  }
+  .pdp-carousel-track .noon-product-body { flex: 1; }
+}
+.pdp-carousel-track .noon-title {
+  font-size: 16px;
+  line-height: 20px;
+  font-weight: 400;
+  color: #404553;
+  min-height: 40px;
+}
+.pdp-carousel-track .noon-price {
+  font-size: 18px;
+  font-weight: 700;
+  color: #101010;
+}
+.pdp-carousel-track .noon-old-price { font-size: 12px; }
+.pdp-carousel-track .noon-discount-pill { font-size: 12px; font-weight: 700; }
+
+/* Noon express strip under the price (data-qa="product-noon-express") */
+.noon-express {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  min-height: 20px;
+}
+.noon-express-badge {
+background: #9d74ff;
+  color: #332659;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.4;
+  padding: 2px 6px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+.noon-express-text {
+  font-size: 12px;
+  font-weight: 600;
+  color: #404553;
+  white-space: nowrap;
+}
 
 /* ---------- Variants badge (noon colorVariants) ---------- */
 .noon-variants-badge {
