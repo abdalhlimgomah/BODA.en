@@ -53,7 +53,7 @@
       }
     }
     var etaEl = U.qs(".pdp-delivery-eta", root);
-    if (etaEl) etaEl.textContent = etaText || "الشحن والتوصيل عبر جوميا";
+    if (etaEl) etaEl.textContent = etaText || "الشحن والتوصيل عبر شركه شحن جوميا";
 
     var feeEl = U.qs(".pdp-delivery-fee", root);
     if (feeEl) {
@@ -75,22 +75,19 @@
     }
 
     var cityEl = U.qs(".pdp-delivery-city strong", root);
-    if (cityEl) cityEl.textContent = "جوميا مصر";
+    if (cityEl) cityEl.textContent = " مصر";
     var changeBtn = U.qs(".pdp-delivery-change", root);
-    if (changeBtn) {
-      changeBtn.textContent = "زيارة جوميا";
-      changeBtn.onclick = function () { openExternal(vm.externalUrl); };
-    }
+
 
     var trustEl = U.qs(".pdp-trust-row", root);
     if (trustEl) {
       var warranty = shortText(jumia.warranty || delivery.warranty, 80);
       var returnPolicy = shortText(jumia.returnPolicy || delivery.return_policy, 76);
       var items = [
-        { icon: "local_shipping", label: etaText ? shortText(etaText, 60) : "توصيل عبر جوميا" },
-        { icon: "verified", label: warranty ? (/^ضمان/.test(warranty) ? warranty : "ضمان " + warranty) : "الضمان حسب سياسة جوميا" },
-        { icon: "published_with_changes", label: returnPolicy || "الاسترجاع حسب سياسة جوميا" },
-        { icon: "open_in_new", label: "الشراء عبر جوميا" },
+        { icon: "local_shipping", label: etaText ? shortText(etaText, 60) : "توصيل عبر شركه شحن جوميا" },
+        { icon: "verified", label: warranty ? (/^ضمان/.test(warranty) ? warranty : "ضمان " + warranty) : "الضمان " },
+        { icon: "published_with_changes", label: returnPolicy || "الاسترجاع " },
+
       ];
       trustEl.innerHTML = items.map(function (it) {
         return '<div class="pdp-trust-item"><span class="material-icons-outlined">' + it.icon + "</span><span>" + U.escapeHtml(it.label) + "</span></div>";

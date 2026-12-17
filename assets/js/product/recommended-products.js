@@ -64,6 +64,9 @@
     }
     var priceHtml = '<div class="noon-price-line"><p class="noon-price">' + formatMoney(rp.currentPrice) + '</p>' + discountHtml + '</div>';
 
+    /* noon express strip (measured on noon.com cards: data-qa="product-noon-express") */
+    var expressHtml = '<div class="noon-express"><span class="noon-express-badge"> express</span><span class="noon-express-text"></span></div>';
+
     var imgs = '<img class="noon-gallery-img active" src="' + img + '" alt="' + escapeHtml(name) + '" loading="lazy" onerror="this.onerror=null;this.src=\'' + fb + '\'" />';
 
     var html = '<div class="noon-product-card" data-view-product="' + escapeHtml(id) + '">';
@@ -80,6 +83,7 @@
     html += '<h4 class="noon-title">' + escapeHtml(name) + '</h4>';
     html += starsHtml;
     html += priceHtml;
+    html += expressHtml;
     html += '</div></div>';
     return html;
   }
@@ -94,7 +98,8 @@
     if (!options.hideTitle) html += '<h2 class="pdp-section-title">' + escapeHtml(label) + '</h2>';
     html += '<div class="pdp-carousel-wrap">';
     html += '<div class="pdp-carousel-track" role="list" aria-label="' + escapeHtml(label) + '">';
-    products.slice(0, 13).forEach(function (p) {
+    /* Noon renders the full widget list (50 / 27 / 25 / 70 products) — no 13-card cap. */
+    products.slice(0, 80).forEach(function (p) {
       if (p) html += buildCard(p);
     });
     html += '</div>';
@@ -178,7 +183,7 @@
     var prevBtn = root.querySelector(".pdp-carousel-nav.prev");
     var nextBtn = root.querySelector(".pdp-carousel-nav.next");
     if (track && prevBtn && nextBtn) {
-      var scrollAmount = 280;
+      var scrollAmount = Math.max(450, Math.round(track.clientWidth * 0.8));
       prevBtn.addEventListener("click", function () { track.scrollBy({ left: -scrollAmount, behavior: "smooth" }); });
       nextBtn.addEventListener("click", function () { track.scrollBy({ left: scrollAmount, behavior: "smooth" }); });
       function updateNav() {

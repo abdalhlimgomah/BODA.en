@@ -75,10 +75,10 @@
     var performance = Array.isArray(seller.performance) ? seller.performance : [];
     var rating = Number(seller.rating) || 0;
     var followers = Math.max(0, Math.round(Number(seller.followers) || 0));
-    var name = seller.name || "جوميا مصر";
+    var name = seller.name || "بودوكيو مصر";
 
     var html = '<section class="pdp-jumia-card">';
-    html += sectionTitle("storefront", "البائع على جوميا");
+    html += sectionTitle("storefront", "البائع على بودوكيو");
     html += '<div class="pdp-jumia-seller">';
     html += '<div class="pdp-jumia-seller-avatar"><span class="material-icons-outlined">store</span></div>';
     html += '<div class="pdp-jumia-seller-name">' + esc(name) + "</div>";
@@ -93,7 +93,7 @@
     }
 
     if (followers > 0) {
-      html += '<div class="pdp-jumia-row"><span>متابعون على جوميا</span><strong>' + U.arabicNumeral(String(followers)) + "</strong></div>";
+      html += '<div class="pdp-jumia-row"><span>متابعون </span><strong>' + U.arabicNumeral(String(followers)) + "</strong></div>";
     }
 
     if (performance.length) {
@@ -106,10 +106,7 @@
     }
 
     var sellerUrl = safeUrl(seller.url);
-    if (sellerUrl) {
-      html += '<a class="pdp-jumia-link" href="' + esc(sellerUrl) + '" target="_blank" rel="noopener noreferrer">' +
-        '<span class="material-icons-outlined">open_in_new</span>زيارة متجر البائع على جوميا</a>';
-    }
+
     html += "</section>";
     return html;
   }
@@ -176,7 +173,7 @@
     var breakdownTotal = counts.reduce(function (sum, value) { return sum + value; }, 0);
 
     var html = '<section class="pdp-jumia-card">';
-    html += sectionTitle("star", "تقييم المنتج على جوميا");
+    html += sectionTitle("star", "تقييم المنتج ");
     html += '<div class="pdp-jumia-rating-top">';
     html += '<div class="pdp-jumia-rating-avg">';
     html += '<strong>' + (average > 0 ? average.toFixed(1) : "—") + "</strong>";
@@ -198,7 +195,6 @@
       html += "</div>";
     }
     html += "</div>";
-    html += '<p class="pdp-jumia-footnote">التقييمات معروضة من جوميا ولا تُحتسب ضمن تقييمات المتجر.</p>';
     html += "</section>";
     return html;
   }
@@ -270,26 +266,23 @@
     var html = "";
     html += '<div class="pdp-jumia-head">';
     html += '<div class="pdp-jumia-brand">';
-    html += '<span class="pdp-jumia-mark">جوميا</span>';
+    html += '<span class="pdp-jumia-mark">BudoQ</span>';
     html += '<div class="pdp-jumia-head-text">';
-    html += '<h2 class="pdp-section-title">تفاصيل المنتج على جوميا</h2>';
-    html += '<p>البيانات مأخوذة من صفحة المنتج على جوميا مصر' + (scrapedAt ? " · آخر تحديث " + esc(scrapedAt) : "") + "</p>";
+    html += '<h2 class="pdp-section-title">تفاصيل المنتج </h2>';
+    html += '<p>' + (scrapedAt ? " · آخر تحديث " + esc(scrapedAt) : "") + "</p>";
     html += "</div></div>";
     html += '<div class="pdp-jumia-head-actions">';
     if (jumia.stockText) {
       html += '<span class="pdp-jumia-stock-chip">' + esc(shortText(jumia.stockText, 60)) + "</span>";
     }
-    if (externalUrl) {
-      html += '<a class="pdp-jumia-open" href="' + esc(externalUrl) + '" target="_blank" rel="noopener noreferrer">' +
-        '<span class="material-icons-outlined">open_in_new</span>عرض على جوميا</a>';
-    }
+
     html += "</div></div>";
 
     if (breadcrumb.length) {
       var crumbNames = breadcrumb.map(function (item) { return String((item && item.name) || "").trim(); })
         .filter(Boolean).slice(0, 6);
       if (crumbNames.length) {
-        html += '<nav class="pdp-jumia-crumbs" aria-label="مسار المنتج على جوميا">' +
+        html += '<nav class="pdp-jumia-crumbs" aria-label="مسار المنتج ">' +
           '<span class="material-icons-outlined">apps</span>' +
           crumbNames.map(function (name) { return "<span>" + esc(name) + "</span>"; }).join('<span class="material-icons-outlined">chevron_left</span>') +
           "</nav>";
@@ -306,7 +299,7 @@
 
     var meta = [];
     if (jumia.sku) meta.push("SKU " + jumia.sku);
-    if (externalUrl) meta.push("المصدر jumia.com.eg");
+    if (externalUrl) meta.push("المصدر BudoQ.com");
     if (meta.length) html += '<div class="pdp-jumia-meta">' + esc(meta.join(" · ")) + "</div>";
 
     root.innerHTML = html;

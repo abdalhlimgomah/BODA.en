@@ -28,17 +28,14 @@
     var html = '<div class="pdp-reviews-header">';
     html += '<h2>التقييمات</h2>';
     html += '<div class="pdp-reviews-header-actions">';
-    if (data.url) {
-      html += '<a class="pdp-reviews-write-btn" href="' + U.escapeHtml(data.url) + '" target="_blank" rel="noopener noreferrer">' +
-        '<span class="material-icons-outlined" style="font-size:15px;vertical-align:-3px">open_in_new</span> عرض التقييمات على جوميا</a>';
-    }
+
     html += '</div></div>';
 
     html += '<div class="pdp-review-summary-card">';
     html += '<div class="pdp-review-avg-col">';
     html += '<div class="pdp-review-avg-num">' + (data.average > 0 ? data.average.toFixed(1) : "—") + '</div>';
     html += '<div class="pdp-review-avg-stars">' + U.starsMarkup(data.average) + '</div>';
-    html += '<div class="pdp-review-avg-total">' + (data.total > 0 ? data.total + " تقييم على جوميا" : "تقييم جوميا") + '</div>';
+    html += '<div class="pdp-review-avg-total">' + (data.total > 0 ? data.total + " تقييم" : "تقييم ") + '</div>';
     html += '</div>';
 
     if (data.sum > 0) {
@@ -56,9 +53,9 @@
     html += '</div>';
 
     html += '<div class="pdp-jumia-review-note"><span class="material-icons-outlined">storefront</span><span>' +
-      'هذه التقييمات مسحوبة من صفحة المنتج على جوميا' +
+      '' +
       (data.seller ? " (البائع: " + U.escapeHtml(data.seller) + ")" : "") +
-      '، ولا توجد تقييمات محلية بعد.</span></div>';
+      '،.</span></div>';
     return html;
   }
 
@@ -69,9 +66,7 @@
     html += '<span class="material-icons-outlined">verified</span>';
     html += '<span>تقييم جوميا: <strong>' + (data.average > 0 ? data.average.toFixed(1) : "—") + "</strong>" +
       (data.total > 0 ? " من 5 (" + data.total + " تقييم)" : "") + "</span>";
-    if (data.url) {
-      html += '<a href="' + U.escapeHtml(data.url) + '" target="_blank" rel="noopener noreferrer">عرض على جوميا</a>';
-    }
+
     html += '</div>';
     return html;
   }

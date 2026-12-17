@@ -291,19 +291,77 @@
 
   // ---------------------------------------------------------------
   // Recommended / Similar / May Like carousels
+  // Noon PDP widgets, in page order and with noon's exact counts:
+  //   1. "المزيد من {brand}"            50 products
+  //   2. "قد يعجبك أيضاً"                27 products
+  //   3. "المنتجات المتعلقة بهذا"        25 products
+  //   4. "أفضل المنتجات المقترحة لك"    70 products
   // ---------------------------------------------------------------
   function renderCarousels() {
     if (!allProducts.length) return;
-    if (global.PDP.Recommended) {
-      var similarProducts = D.pickSimilar(vm.raw, allProducts, 54);
-      global.PDP.Recommended.render(document.getElementById("pdp-similar"), vm, similarProducts.slice(0, 27), { onAddToCart: onAddToCart, hideTitle: true });
-      global.PDP.Recommended.render(document.getElementById("pdp-similar-more"), vm, similarProducts.slice(27, 54), { onAddToCart: onAddToCart, hideTitle: true });
-      var excludeIds = similarProducts.map(function (p) { return String(p.id); });
-      var recPicks = D.pickRecommended(vm.raw, allProducts, excludeIds, 27);
-      var recIds = recPicks.map(function (p) { return String(p.id); });
-      global.PDP.Recommended.render(document.getElementById("pdp-recommended"), vm, recPicks, { onAddToCart: onAddToCart, hideTitle: true });
-      global.PDP.Recommended.render(document.getElementById("pdp-maylike"), vm, D.pickMayLike(vm.raw, allProducts, excludeIds.concat(recIds), 27), { onAddToCart: onAddToCart, hideTitle: true });
+    if (!global.PDP.Recommended || !vm || !vm.raw) return;
+    var current = vm.raw;
+    var used = Object.create(null);
+    used[String(current.id)] = true;
+
+    /** Take up to n unused products; backfill from the rest of the pool. */
+    function take(list, n) {
+      var out = [];
+      var i;
+      list = list || [];
+      for (i = 0; i < list.length && out.length < n; i++) {
+        var p = list[i];
+        if (!p) continue;
+        var id = String(p.id);
+        if (used[id]) continue;
+        used[id] = true;
+        out.push(p);
+      }
+      if (out.length < n) {
+        for (i = 0; i < allProducts.length && out.length < n; i++) {
+          var q = allProducts[i];
+          if (!q) continue;
+          var qid = String(q.id);
+          if (used[qid]) continue;
+          used[qid] = true;
+          out.push(q);
+        }
+      }
+      return out;
     }
+
+    var brandName = String(current.brand || vm.brand || "").trim();
+    var related = take(D.pickSimilar(current, allProducts, 200), 25);
+
+    var sameBrand = [];
+    if (brandName) {
+      var brandLc = brandName.toLowerCase();
+      sameBrand = allProducts.filter(function (p) {
+        return p && String(p.brand || "").toLowerCase() === brandLc;
+      });
+    }
+    var brandList = take(sameBrand, 50);
+
+    var mayLike = take(D.pickMayLike(current, allProducts, [], 200), 27);
+    var best = take(D.pickRecommended(current, allProducts, [], 200), 70);
+
+    var R = global.PDP.Recommended;
+    R.render(document.getElementById("pdp-similar-more"), vm, brandList, {
+      onAddToCart: onAddToCart,
+      label: brandName ? "المزيد من " + brandName : "المزيد من المنتجات",
+    });
+    R.render(document.getElementById("pdp-maylike"), vm, mayLike, {
+      onAddToCart: onAddToCart,
+      label: "قد يعجبك أيضاً",
+    });
+    R.render(document.getElementById("pdp-similar"), vm, related, {
+      onAddToCart: onAddToCart,
+      label: "المنتجات المتعلقة بهذا",
+    });
+    R.render(document.getElementById("pdp-recommended"), vm, best, {
+      onAddToCart: onAddToCart,
+      label: "أفضل المنتجات المقترحة لك",
+    });
   }
 
   // ---------------------------------------------------------------
@@ -311,9 +369,20 @@
   // ---------------------------------------------------------------
   function renderBanner() {
     var root = document.getElementById("pdp-banner");
-    if (!root || !vm || !vm.banner) { if (root) root.style.display = "none"; return; }
+    if (!root || !vm) { if (root) root.style.display = "none"; return; }
     root.style.display = "";
-    root.innerHTML = '<div class="hm-banner hm-banner-wide"><a href="' + U.escapeHtml(vm.banner.link) + '"><img src="' + vm.banner.image + '" alt="" loading="lazy"></a><span class="ad-badge"></span></div>';
+    if (vm.banner && vm.banner.image) {
+      root.innerHTML = '<div class="hm-banner hm-banner-wide"><a href="' + U.escapeHtml(vm.banner.link) + '"><img src="' + vm.banner.image + '" alt="" loading="lazy"></a><span class="ad-badge"></span></div>';
+      return;
+    }
+    /* Noon jumbo strip fallback (widget_bannerModuleStrip, 516 x 136 @1440) */
+    root.innerHTML =
+      '<a class="pdp-jumbo" href="../pages/products.html">' +
+      '<span class="pdp-jumbo-tag">عرض خاص</span>' +
+      '<span class="pdp-jumbo-title">شحن مجاني على جميع الطلبات</span>' +
+      '<span class="pdp-jumbo-sub">اشترِ الآن وادفع لاحقًا بدون فوائد</span>' +
+      '<span class="pdp-jumbo-cta">تسوق الآن</span>' +
+      '</a>';
   }
 
   // ---------------------------------------------------------------
@@ -330,7 +399,59 @@
     S.revealAll();
   });
 
-  async function init() {
+  
+var RECENTLY_VIEWED_KEY = "boda_recently_viewed_products";
+var RECENTLY_VIEWED_MAX = 25;
+function _rvReadStore(storage) {
+  try {
+    if (!storage) return { ok: true, items: [] };
+    var stored = storage.getItem(RECENTLY_VIEWED_KEY);
+    if (!stored) return { ok: true, items: [] };
+    var raw = JSON.parse(stored);
+    return { ok: true, items: Array.isArray(raw) ? raw : [] };
+  } catch (e) {
+    return { ok: false, items: [], error: e };
+  }
+}
+function _rvNormalize(items) {
+  var out = [];
+  var seen = {};
+  (items || []).forEach(function (item) {
+    var itemId = "";
+    var ts = 0;
+    if (item && typeof item === "object") { itemId = item.id != null ? String(item.id) : ""; ts = Number(item.viewedAt || item.ts || 0) || 0; }
+    else if (item != null && item !== "") { itemId = String(item); }
+    itemId = String(itemId || "").trim();
+    if (!itemId || seen[itemId]) return;
+    seen[itemId] = true;
+    out.push({ id: itemId, viewedAt: ts });
+  });
+  return out;
+}
+function trackRecentlyViewedProduct(product) {
+  try {
+    var id = product && product.id != null ? String(product.id).trim() : "";
+    if (!id) return;
+    var ls = _rvReadStore(window.localStorage);
+    var ss = _rvReadStore(window.sessionStorage);
+    if (!ls.ok && !ss.ok) {
+      console.warn("recently viewed: skip write because existing data could not be read");
+      return;
+    }
+    // Merge (newest first by viewedAt), preferring any readable store.
+    var merged = _rvNormalize([].concat(ls.items || [], ss.items || []))
+      .sort(function (a, b) { return (Number(b.viewedAt) || 0) - (Number(a.viewedAt) || 0); });
+    var now = Date.now();
+    var items = merged.filter(function (item) { return String(item.id) !== id; });
+    items.unshift({ id: id, viewedAt: now });
+    var payload = JSON.stringify(items.slice(0, RECENTLY_VIEWED_MAX));
+    try { window.localStorage.setItem(RECENTLY_VIEWED_KEY, payload); } catch (e) { console.warn("recently viewed localStorage write failed", e); }
+    try { window.sessionStorage.setItem(RECENTLY_VIEWED_KEY, payload); } catch (e) { /* ignore */ }
+  } catch (e) {
+    console.warn("recently viewed track failed", e);
+  }
+}
+async function init() {
     document.body.classList.remove("product-detail-loading");
     document.body.classList.add("pdp-shell-active");
 
@@ -341,9 +462,11 @@
     // so a slow/failed geo lookup can't block the page.
     try {
       if (global.TaagerIntegration && typeof global.TaagerIntegration.countryReady === "function") {
+        // Geo detection is cached after the first visit. A slow first call must
+        // not hold the product page for over a second, so keep this short.
         await Promise.race([
           Promise.resolve(global.TaagerIntegration.countryReady()),
-          new Promise(function (resolve) { setTimeout(resolve, 1500); }),
+          new Promise(function (resolve) { setTimeout(resolve, 300); }),
         ]);
       }
     } catch (e) { /* fall back to stored/default country */ }
@@ -389,7 +512,6 @@
         }
       }
     } catch (e) { /* canonicalization is best-effort */ }
-    var reviews = await ratingsPromise;
     var seller = null;
     try {
       seller = await D.resolveSeller(product, sellerGenPromise);
@@ -397,7 +519,9 @@
       console.warn("[PDP] seller resolve failed", e);
       seller = null;
     }
-    vm = D.buildViewModel(product, { reviews: reviews, seller: seller });
+    // Reviews are below the fold: paint the buybox without waiting for them and
+    // fill the section in as soon as the small ratings query resolves.
+    vm = D.buildViewModel(product, { reviews: { average: 0, count: 0, comments: [], ratingsRows: [] }, seller: seller });
 
     if (window.SEOEngine) {
       SEOEngine.waitForProduct(vm.raw || product);
@@ -422,7 +546,13 @@
     renderSpecs();
     renderJumiaDetails();
     renderReviews();
+    ratingsPromise.then(function (reviews) {
+      if (!vm || !reviews) return;
+      vm.reviews = reviews;
+      renderReviews();
+    });
     initTabs();
+  trackRecentlyViewedProduct(vm.raw || vm);
     renderBanner();
 
     // Shared price recompute: used by BOTH the size-click handler and the

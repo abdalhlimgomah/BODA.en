@@ -80,37 +80,38 @@
     try {
       var client = global.supabaseClient;
       if (client && typeof client.from === "function") {
-        var resp = await client.from("products").select("*").eq("id", String(id)).limit(1);
-        if (!resp.error && resp.data && resp.data.length) record = resp.data[0];
-        if (!record) {
-          resp = await client.from("products").select("*").eq("product_id", String(id)).limit(1);
-          if (!resp.error && resp.data && resp.data.length) record = resp.data[0];
+        var idStr = String(id);
+        var numericId = /^\d+$/.test(idStr) ? Number(idStr) : null;
+        // products.id is a UUID column and the table has no product_id column:
+        // PostgREST answers 400 for every non-UUID value (and for product_id
+        // at all), so only query products when the id really is a UUID.
+        var isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(idStr);
+        // The old fallback ran these one after another, adding ~1s to every
+        // product page. They are independent reads, so run them together and
+        // stop at the first successful hit in the original priority order.
+        var lookups = [];
+        if (isUuid) {
+          lookups.push(client.from("products").select("*").eq("id", idStr).limit(1));
         }
-        if (!record && /^\d+$/.test(String(id))) {
-          resp = await client.from("products").select("*").eq("id", Number(id)).limit(1);
-          if (!resp.error && resp.data && resp.data.length) record = resp.data[0];
-          if (!record) {
-            resp = await client.from("products").select("*").eq("product_id", Number(id)).limit(1);
-            if (!resp.error && resp.data && resp.data.length) record = resp.data[0];
-          }
+        lookups.push(client.from("taager_products").select("*").eq("id", idStr).limit(1));
+        if (numericId !== null) {
+          lookups.push(client.from("taager_products").select("*").eq("taager_product_id", idStr).limit(1));
         }
+        var responses = await Promise.all(lookups.map(function (query) {
+          return Promise.resolve(query).catch(function () { return { error: null, data: [] }; });
+        }));
+        for (var ri = 0; ri < responses.length; ri += 1) {
+          var response = responses[ri];
+          if (!response || response.error || !Array.isArray(response.data) || !response.data.length) continue;
+          record = response.data[0];
+          break;
+        }
+        // Only touch the cached catalogue when no targeted lookup found a row.
+        // A raw select("*").limit(2000) fallback used to re-download the table
+        // on every miss even though this cached pool already covers it.
         if (!record && typeof client.fetchAllProducts === "function") {
           var pool = (await client.fetchAllProducts()) || [];
           record = pool.find(function (p) { return String(p.id || p.product_id) === String(id); }) || null;
-        }
-        if (!record && typeof client.from === "function") {
-          var allResp = await client.from("products").select("*").limit(2000);
-          if (!allResp.error && allResp.data && allResp.data.length) {
-            record = allResp.data.find(function (p) { return String(p.id || p.product_id) === String(id); }) || null;
-          }
-        }
-        if (!record && typeof client.from === "function") {
-          var vendResp = await client.from("taager_products").select("*").eq("id", String(id)).limit(1);
-          if (!vendResp.error && vendResp.data && vendResp.data.length) record = vendResp.data[0];
-          if (!record && /^\d+$/.test(String(id))) {
-            vendResp = await client.from("taager_products").select("*").eq("taager_product_id", String(id)).limit(1);
-            if (!vendResp.error && vendResp.data && vendResp.data.length) record = vendResp.data[0];
-          }
         }
       }
     } catch (e) { console.warn("[PDP] supabase lookup failed", e); }
@@ -710,7 +711,7 @@
         positivePercent: Number(product && product.seller_satisfaction) || jumiaSellerRating,
         salesCount: Number(product && (product.seller_orders || product.sales_count || product.sold)) || 0,
         followers: jumiaFollowers,
-        shippingSpeedText: (product && product.seller_shipping_speed) || (product && (product.express || product.noon_express) ? "شحن سريع" : "") || (jumiaSellerRating > 0 ? "يتم البيع عبر جوميا" : ""),
+        shippingSpeedText: (product && product.seller_shipping_speed) || (product && (product.express || product.noon_express) ? "شحن سريع" : "") || (jumiaSellerRating > 0 ? "ممتاز جداا" : ""),
         isOfficial: Boolean(product && (product.seller_official || product.is_official_store)),
       };
     }
@@ -1064,34 +1065,123 @@
   // Cross-sell selection helpers
   // ---------------------------------------------------------------
 
-  function scoreSimilar(current, all) {
+  // ---------------------------------------------------------------
+  // Similarity ranking — every PDP recommendation widget uses this
+  // one ranking, so "may also like", "related", "more from brand"
+  // and "best suggestions" are all about products like the one the
+  // customer is actually viewing (never a random grab-bag).
+  // ---------------------------------------------------------------
+
+  var SIM_STOP = {
+    "من": 1, "في": 1, "على": 1, "الى": 1, "إلى": 1, "مع": 1, "عن": 1, "هذا": 1,
+    "هذه": 1, "ذلك": 1, "او": 1, "أو": 1, "و": 1, "ال": 1, "منتج": 1, "منتجات": 1,
+    "and": 1, "for": 1, "with": 1, "the": 1, "of": 1, "for2": 1, "piece": 1,
+    "مل": 1, "جرام": 1, "كجم": 1, "قطعة": 1, "عبوة": 1, "حجم": 1, "لون": 1,
+  };
+
+  // Topic signatures. A product is tagged when any keyword appears in
+  // its name/category/short description. Shared topics dominate the score.
+  var SIM_GROUPS = [
+    { weight: 85, words: ["عطر", "عطور", "بارفان", "برفوم", "فراجرانس", "فرانس", "بخور", "بخاخ", "معطر", "ماء عطر", "اودي", "اوديبارفان", "مزيل عرق", "perfume", "parfum", "fragrance", "cologne", "deodorant", "body spray", " mist "] },
+    { weight: 45, words: ["مكياج", "تجميل", "كريم", "مرطب", "بشرة", "شامبو", "شعر", "صابون", "منظف", "ملمع", "احمر شفاة", "أحمر شفاة", "بودرة", "هايلايتر", "قناع", "سيروم", "عناية", "صحة", "skin", "hair", "cream", "lotion", "serum", "mask", "makeup", "powder", "highlighter", "wash", "gel"] },
+    { weight: 42, words: ["ملابس", "تيشيرت", "قميص", "قمصان", "فستان", "فساتين", "بنطلون", "جاكيت", "جواكيت", "سويت شيرت", "بلوزة", "بلوزات", "كاجوال", "ملابس داخلية", "ملابس نوم", "مايوه", "t-shirt", "tshirt", "shirt", "dress", "trousers", "jeans", "boxer", "knitted", "sweatshirt"] },
+    { weight: 42, words: ["حذاء", "احذية", "احذيه", "sneaker", "shoes", "sandal", "صندل", "كعب"] },
+    { weight: 36, words: ["حقيبة", "شنطة", "حافظة", "جراب", "اكسسوارات", "مجوهرات", "اساور", "أساور", "ساعة", "سكارف", "طاقية", "محفظة", "bag", "case", "cover", "watch", "jewelry", "bracelet"] },
+    { weight: 34, words: ["مطبخ", "منزل", "أطباق", "اطباق", "كوب", "علبة", "سلة", "غسيل", "مفارش", "اضاءة", "إضاءة", "مصباح", "شمعة", "زينة", "رمضان", "home", "kitchen", "candle", "lamp", "storage", "organizer"] },
+    { weight: 34, words: ["اطفال", "أطفال", "طفل", "لعبة", "العاب", "دمية", "دمى", "حفاضات", "رضاعة", "baby", "kids", "toy", "doll"] },
+    { weight: 32, words: ["هاتف", "جوال", "كمبيوتر", "سماعة", "لابتوب", "كاميرا", "شاحن", "بطارية", "iphone", "samsung", "phone", "headphone", "laptop", "camera", "charger"] },
+  ];
+
+  function simNorm(value) {
+    return String(value == null ? "" : value)
+      .toLowerCase()
+      .replace(/[\u064B-\u065F\u0670]/g, "")   // Arabic diacritics
+      .replace(/[أإآا]/g, "ا").replace(/ى/g, "ي")
+      .replace(/ة/g, "ه").replace(/ؤ/g, "و").replace(/ئ/g, "ي")
+      .replace(/[^\u0600-\u06ff0-9a-z ]+/g, " ")
+      .replace(/\s+/g, " ").trim();
+  }
+
+  function simTokens(product) {
+    var text = simNorm([
+      product && product.name, product && product.category,
+      product && product.brand, product && product.vendor,
+      product && product.quick_details,
+    ].join(" "));
+    var out = Object.create(null);
+    text.split(" ").forEach(function (w) {
+      if (w.length > 1 && !SIM_STOP[w]) out[w] = true;
+    });
+    return out;
+  }
+
+  function simGroups(product) {
+    var text = " " + simNorm([
+      product && product.name, product && product.category,
+      product && product.quick_details,
+    ].join(" ")) + " ";
+    var hit = [];
+    SIM_GROUPS.forEach(function (g, i) {
+      for (var k = 0; k < g.words.length; k++) {
+        if (text.indexOf(g.words[k]) !== -1) { hit.push(i); break; }
+      }
+    });
+    return hit;
+  }
+
+  function simBrand(product) {
+    var b = simNorm(product && (product.brand || product.brand_name || product.vendor));
+    return b && b !== "null" && b !== "undefined" ? b : "";
+  }
+
+  function simHash(id) {
+    var h = 0;
+    for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 9973;
+    return (h % 100) / 100;
+  }
+
+  /** All other products, ranked from "most like current" to "least like current". */
+  function rankSimilar(current, all, count) {
+    current = current || {};
+    all = Array.isArray(all) ? all : [];
     var cid = String(current.id);
     var cp = Number(current.price) || 0;
-    var cn = String(current.name || "").toLowerCase();
-    var cw = cn.split(/[\s,;\-_()]+/).filter(function (w) { return w.length > 1; });
+    var ct = simTokens(current);
+    var ccat = simNorm(current.category);
+    var cgroups = simGroups(current);
+    var cbrand = simBrand(current);
+    var cseller = simNorm(current.seller || current.vendor);
     var scored = [];
-    all.forEach(function (item) {
+
+    all.forEach(function (item, index) {
       if (!item || String(item.id) === cid) return;
       var score = 0;
-      var ip = Number(item.price) || 0;
-      var iname = String(item.name || "").toLowerCase();
-      if (cp > 0 && ip > 0) {
-        var ratio = Math.min(cp, ip) / Math.max(cp, ip);
-        if (ratio >= 0.3) score += Math.round(ratio * 20);
-      }
-      var iw = iname.split(/[\s,;\-_()]+/).filter(function (w) { return w.length > 1; });
-      var seen = {};
-      var shared = 0;
-      cw.forEach(function (w) {
-        for (var k = 0; k < iw.length; k++) {
-          if (w === iw[k] && !seen[w]) { seen[w] = true; shared++; break; }
-        }
+      var groups = simGroups(item);
+      // Shared topical signature (perfume ↔ perfume, beauty ↔ beauty, …).
+      cgroups.forEach(function (g) {
+        if (groups.indexOf(g) !== -1) score += SIM_GROUPS[g].weight;
       });
-      score += shared * 20;
-      if (score > 0) scored.push({ item: item, score: score });
+      // Exact category is the strongest single signal available.
+      if (ccat && simNorm(item.category) === ccat) score += 100;
+      // Shared descriptive words, e.g. "chanel", "رجال", "نسائي".
+      var it = simTokens(item), shared = 0;
+      Object.keys(ct).forEach(function (w) { if (it[w]) shared++; });
+      score += Math.min(shared, 5) * 16;
+      if (cbrand && simBrand(item) === cbrand) score += 55;
+      if (cseller && simNorm(item.seller || item.vendor) === cseller) score += 22;
+      var ip = Number(item.price) || 0;
+      if (cp > 0 && ip > 0) score += Math.round((Math.min(cp, ip) / Math.max(cp, ip)) * 18);
+      var rating = Number(item.rating) || 0;
+      if (rating > 0) score += Math.min(rating, 5) * 2;
+      score += simHash(String(item.id)); // stable tie-break, no random reshuffle
+      scored.push({ item: item, score: score, index: index });
     });
-    scored.sort(function (a, b) { return b.score - a.score; });
-    return scored.map(function (s) { return s.item; });
+
+    scored.sort(function (a, b) {
+      return (b.score - a.score) || (a.index - b.index);
+    });
+    var ranked = scored.map(function (s) { return s.item; });
+    return count > 0 ? ranked.slice(0, count) : ranked;
   }
 
   function shuffle(list) {
@@ -1104,30 +1194,26 @@
   }
 
   function pickBoughtTogether(current, all, count) {
-    var cat = String(current.category || "").toLowerCase();
-    var related = all.filter(function (p) { return p && String(p.id) !== String(current.id) && cat && String(p.category || "").toLowerCase() === cat; });
-    return shuffle(related).slice(0, count || 3);
+    var ranked = rankSimilar(current, all, 0);
+    return ranked.filter(function (p) {
+      return p && String(p.category || "").toLowerCase() === String(current.category || "").toLowerCase();
+    }).slice(0, count || 3);
   }
 
   function pickRecommended(current, all, excludeIds, count) {
     var used = new Set([String(current.id)].concat((excludeIds || []).map(String)));
-    var rest = all.filter(function (p) { return p && !used.has(String(p.id)); });
-    return shuffle(rest).slice(0, count || 12);
+    return rankSimilar(current, all, 0).filter(function (p) { return p && !used.has(String(p.id)); })
+      .slice(0, count || 12);
   }
 
   function pickMayLike(current, all, excludeIds, count) {
     var used = new Set([String(current.id)].concat((excludeIds || []).map(String)));
-    var cat = String(current.category || "").toLowerCase();
-    var rest = all.filter(function (p) { return p && !used.has(String(p.id)) && String(p.category || "").toLowerCase() !== cat; });
-    return shuffle(rest).slice(0, count || 12);
+    return rankSimilar(current, all, 0).filter(function (p) { return p && !used.has(String(p.id)); })
+      .slice(0, count || 12);
   }
 
   function pickSimilar(current, all, count) {
-    var products = scoreSimilar(current, all);
-    if (!products.length) {
-      products = shuffle(all.filter(function (p) { return p && String(p.id) !== String(current.id); }));
-    }
-    return products.slice(0, count || 12);
+    return rankSimilar(current, all, 0).slice(0, count || 12);
   }
 
   /** Fallback: fetch size variants from Supabase taager_variant_groups */
