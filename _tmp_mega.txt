@@ -1,0 +1,80 @@
+  var MEGA_MENU_DATA = [
+    {name:"موبايلات",icon:"smartphone",slug:"mobile",subs:[
+      {name:"موبايلات سامسونج",icon:"smartphone",slug:"samsung"},
+      {name:"موبايلات آيفون",icon:"smartphone",slug:"iphone"},
+      {name:"موبايلات شاومي",icon:"smartphone",slug:"xiaomi"},
+      {name:"شواحن وبطاريات",icon:"cable",slug:"chargers"},
+      {name:"جوالات حماية",icon:"smartphone",slug:"cases"}]},
+    {name:"ملابس",icon:"checkroom",slug:"fashion",subs:[
+      {name:"ملابس نساء",icon:"checkroom",slug:"women"},
+      {name:"ملابس رجال",icon:"checkroom",slug:"men"},
+      {name:"ملابس أطفال",icon:"child_care",slug:"kids"},
+      {name:"أحذية",icon:"checkroom",slug:"shoes"},
+      {name:"إكسسوارات",icon:"watch",slug:"accessories"}]},
+    {name:"إلكترونيات",icon:"smartphone",slug:"phones",subs:[
+      {name:"لابتوب",icon:"laptop",slug:"laptop"},
+      {name:"سماعات",icon:"headphones",slug:"headphones"},
+      {name:"كاميرات",icon:"camera_alt",slug:"cameras"},
+      {name:"إكسسوارات إلكترونية",icon:"cable",slug:"accessories"}]},
+    {name:"جمال وعناية",icon:"spa",slug:"beauty-and-care",subs:[
+      {name:"مستحضرات تجميل",icon:"face_retouching_natural",slug:"makeup"},
+      {name:"عناية بالبشرة",icon:"spa",slug:"skincare"},
+      {name:"عطور",icon:"air",slug:"perfume"},
+      {name:"عناية بالشعر",icon:"content_cut",slug:"hair-care"}]},
+    {name:"سماعات",icon:"headphones",slug:"headphones",subs:[
+      {name:"سماعات بلوتوث",icon:"bluetooth",slug:"bluetooth"},
+      {name:"سماعات سلكية",icon:"headphones",slug:"wired"},
+      {name:"سماعات رأس",icon:"headset_mic",slug:"over-ear"},
+      {name:"سبيكرات ومكبرات",icon:"speaker",slug:"speakers"}]},
+    {name:"رياضة",icon:"sports_soccer",slug:"sports",subs:[
+      {name:"أجهزة جيم",icon:"fitness_center",slug:"gym"},
+      {name:"ملابس رياضية",icon:"checkroom",slug:"activewear"},
+      {name:"مكملات غذائية",icon:"medication",slug:"supplements"},
+      {name:"أدوات رياضية",icon:"sports_tennis",slug:"gear"}]},
+    {name:"ساعات",icon:"watch",slug:"watches",subs:[
+      {name:"ساعات ذكية",icon:"smartwatch",slug:"smartwatch"},
+      {name:"ساعات رجالية",icon:"watch",slug:"mens"},
+      {name:"ساعات نسائية",icon:"watch",slug:"womens"}]},
+    {name:"منزل",icon:"home",slug:"home",subs:[
+      {name:"أدوات مطبخ",icon:"kitchen",slug:"kitchen"},
+      {name:"ديكور",icon:"palette",slug:"decor"},
+      {name:"مفروشات",icon:"bed",slug:"bedding"},
+      {name:"أجهزة منزلية",icon:"local_laundry_service",slug:"appliances"}]},
+    {name:"أطفال",icon:"child_care",slug:"baby",subs:[
+      {name:"ملابس أطفال",icon:"checkroom",slug:"kids-clothes"},
+      {name:"حفاضات",icon:"baby_changing_station",slug:"diapers"},
+      {name:"ألعاب أطفال",icon:"toys",slug:"baby-toys"},
+      {name:"مستلزمات رضع",icon:"baby_changing_station",slug:"nursery"}]},
+    {name:"أثاث",icon:"chair",slug:"furniture",subs:[
+      {name:"غرف نوم",icon:"bed",slug:"bedroom"},
+      {name:"غرف معيشة",icon:"living",slug:"living-room"},
+      {name:"مكاتب",icon:"desk",slug:"desks"},
+      {name:"إضاءة",icon:"lightbulb",slug:"lighting"}]},
+    {name:"عطور",icon:"air",slug:"perfume",subs:[
+      {name:"عطور رجالية",icon:"air",slug:"mens-fragrance"},
+      {name:"عطور نسائية",icon:"air",slug:"womens-fragrance"},
+      {name:"بخور",icon:"air_freshener",slug:"incense"},
+      {name:"دهن عود",icon:"air_freshener",slug:"oud"}]},
+    {name:"ألعاب",icon:"toys",slug:"toys",subs:[
+      {name:"ألعاب تعليمية",icon:"school",slug:"educational"},
+      {name:"ألعاب إلكترونية",icon:"videogame_asset",slug:"electronic"},
+      {name:"دمى",icon:"toys",slug:"dolls"},
+      {name:"ألعاب خارجية",icon:"sports_tennis",slug:"outdoor"}]},
+    {name:"كاميرات",icon:"camera_alt",slug:"cameras",subs:[
+      {name:"كاميرات تصوير",icon:"camera_alt",slug:"dslr"},
+      {name:"كاميرات مراقبة",icon:"videocam",slug:"security"},
+      {name:"عدسات",icon:"camera",slug:"lenses"},
+      {name:"إكسسوارات تصوير",icon:"camera",slug:"photo-accessories"}]},
+    {name:"مجوهرات",icon:"diamond",slug:"jewelry",subs:[
+      {name:"ذهب",icon:"diamond",slug:"gold"},
+      {name:"فضة",icon:"diamond",slug:"silver"},
+      {name:"إكسسوارات",icon:"watch",slug:"accessories"},
+      {name:"أحجار كريمة",icon:"diamond",slug:"gemstones"}]},
+    {name:"هدايا",icon:"card_giftcard",slug:"gifts",subs:[
+      {name:"طقم هدايا",icon:"card_giftcard",slug:"gift-sets"},
+      {name:"ورد",icon:"local_florist",slug:"flowers"},
+      {name:"مناسبات",icon:"celebration",slug:"occasions"}]},
+    {name:"جملة",icon:"inventory_2",slug:"wholesale",subs:[
+      {name:"منتجات بالجملة",icon:"inventory_2",slug:"bulk"},
+      {name:"مستلزمات تجارية",icon:"business_center",slug:"business"}]},
+  ];

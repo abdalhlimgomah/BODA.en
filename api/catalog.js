@@ -53,6 +53,10 @@ function publicCard(row) {
     stock_status: row.stock_status,
     taager_product_id: row.taager_product_id,
     created_at: row.created_at,
-    source: "taager",
+    source: row.source,
+    external_url: row.external_url || "",
+    rating: row.rating || 0,
+    review_count: row.review_count || 0,
+    rating_source: row.rating_source || "",
   };
 }

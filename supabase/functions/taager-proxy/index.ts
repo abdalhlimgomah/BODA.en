@@ -292,13 +292,23 @@ function uniqueStrings(values: string[]): string[] {
   return output;
 }
 
+// Jumia rows are stored alongside Taager rows but keep their `jumia...` id.
+// Rewriting them to `taager_jumia...` breaks the link between the listing card
+// and the product page, so preserve both the id and the real source.
+function isJumiaRow(item: JsonRecord): boolean {
+  if (String(item.source || "").toLowerCase() === "jumia") return true;
+  const id = String(item.id || item.product_id || item.taager_product_id || "");
+  return /^jumia(?:[\W_0-9]|$)/i.test(id);
+}
+
 function normalizeDbRow(item: JsonRecord): JsonRecord | null {
   const rawId = sanitizeText(
     item.variantId || item.id || item.product_id || item.productId || item.sku || item.code || item.legacyVariantId
   );
   if (!rawId) return null;
 
-  const id = rawId.startsWith("taager_") ? rawId : `taager_${rawId}`;
+  const jumia = isJumiaRow(item);
+  const id = rawId.startsWith("taager_") || jumia ? rawId : `taager_${rawId}`;
   const taagerProductId = rawId.startsWith("taager_") ? rawId.slice(7) : rawId;
   const financials = (item.financials && typeof item.financials === "object" ? item.financials : {}) as JsonRecord;
 
@@ -402,7 +412,7 @@ function normalizeDbRow(item: JsonRecord): JsonRecord | null {
     stock_status: stockStatus,
     brand: sanitizeText(item.brand || item.vendor || item.store_name) || null,
     seller: sanitizeText(item.vendor || "تاجر") || "تاجر",
-    source: "taager",
+    source: jumia ? "jumia" : "taager",
     is_active: true,
     raw_data: item,
     last_synced_at: now,

@@ -356,6 +356,13 @@ function normalizeCountry(value) {
   return aliases[code] || code;
 }
 
+function isJumiaRow(row) {
+  if (!row) return false;
+  if (String(row.source || "").toLowerCase() === "jumia") return true;
+  const id = String(row.id || row.taager_product_id || "");
+  return /^jumia(?:$|[\W_0-9])/i.test(id);
+}
+
 function rowMatchesCountry(row, country) {
   if (!country) return true;
   const countries = Array.isArray(row.available_countries)
@@ -365,13 +372,18 @@ function rowMatchesCountry(row, country) {
     return countries.some((entry) => normalizeCountry(entry) === country);
   }
   const direct = normalizeCountry(row.country || row.country_code);
-  return direct ? direct === country : false;
+  if (direct) return direct === country;
+  // Jumia is scraped from jumia.com.eg; untagged Jumia rows belong to Egypt.
+  // Without this they vanish from /api/catalog and /api/search.
+  if (isJumiaRow(row)) return country === "EG";
+  return false;
 }
 
 function prepareRow(row) {
   if (!row || !row.id) return null;
   const name = String(row.name || "").trim();
   if (!name) return null;
+  const jumia = isJumiaRow(row);
   const category = deriveCategory(row.category, name);
   const brand = String(row.brand || "").trim();
   const image = pickImage(row);
@@ -396,7 +408,12 @@ function prepareRow(row) {
     stock_status: String(row.stock_status || "").trim() || "in_stock",
     taager_product_id: String(row.taager_product_id || "").trim(),
     created_at: row.created_at || "",
-    source: "taager",
+    source: jumia ? "jumia" : "taager",
+    external_url: String(row.external_url || "").trim(),
+    rating: Number(row.rating) || 0,
+    review_count: Number(row.review_count) || 0,
+    rating_source:
+      String(row.rating_source || "").trim() || (jumia ? "jumia" : ""),
     _name: normalizedName,
     _category: normalizedCategory,
     _brand: normalizedBrand,
@@ -426,7 +443,11 @@ function publicRow(row) {
     stock_status: row.stock_status,
     taager_product_id: row.taager_product_id,
     created_at: row.created_at,
-    source: "taager",
+    source: row.source,
+    external_url: row.external_url || "",
+    rating: row.rating || 0,
+    review_count: row.review_count || 0,
+    rating_source: row.rating_source || "",
   };
 }
 

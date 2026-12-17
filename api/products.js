@@ -46,6 +46,39 @@ const LEAN_COLUMNS = [
 ];
 
 const SUPPORTED_COUNTRIES = new Set(["EG", "SA"]);
+const COUNTRY_ALIASES = {
+  EG: ["EG", "EGY", "EGYPT", "مصر"],
+  SA: ["SA", "SAU", "SAUDI", "SAUDI-ARABIA", "KSA", "السعودية"],
+};
+
+function isJumiaRow(row) {
+  if (!row) return false;
+  if (String(row.source || "").toLowerCase() === "jumia") return true;
+  return /^jumia(?:[\W_0-9]|$)/i.test(String(row.id || row.product_id || ""));
+}
+
+function rowMatchesCountry(row, country) {
+  if (!row) return false;
+  const target = String(country || "").toUpperCase().trim();
+  const aliases = COUNTRY_ALIASES[target] || [target];
+  const candidates = [];
+  if (row.country) candidates.push(row.country);
+  if (row.country_code) candidates.push(row.country_code);
+  let extra = row.available_countries;
+  if (typeof extra === "string") {
+    try { extra = JSON.parse(extra); } catch (_e) { extra = []; }
+  }
+  if (Array.isArray(extra)) candidates.push.apply(candidates, extra);
+  const codes = candidates
+    .map((value) => String(value || "").toUpperCase().trim())
+    .filter(Boolean);
+  if (codes.length) {
+    return codes.some((code) => aliases.indexOf(code) !== -1);
+  }
+  // Jumia is scraped from jumia.com.eg. Untagged rows are Egyptian; otherwise
+  // they would be dropped by `country=eq.EG` and vanish from the storefront.
+  return isJumiaRow(row) && target === "EG";
+}
 
 export default async function handler(req, res) {
   if (req.method !== "GET") {
@@ -66,19 +99,26 @@ export default async function handler(req, res) {
     if (filter) url += `&category=eq.${encodeURIComponent(filter)}`;
     // Server-side country scoping: this endpoint used to return every market's
     // rows and relied on the browser to filter, which is how one country's
-    // products ended up on another country's pages.
-    if (countryFilter) url += `&country=eq.${encodeURIComponent(countryFilter)}`;
+    // products ended up on another country's pages. Include Jumia rows because
+    // they often carry no country value; rowMatchesCountry() below applies the
+    // strict rule locally so a foreign-tagged Jumia row still cannot leak.
+    if (countryFilter) {
+      url += `&or=${encodeURIComponent(
+        `(country.eq.${countryFilter},country_code.eq.${countryFilter},source.eq.jumia)`
+      )}`;
+    }
 
 try {
       const response = await fetchWithTimeout(url, { headers: { apikey: backend.key } });
       if (response.ok) {
         const data = await response.json();
+        const rows = Array.isArray(data) ? data : [];
         res.setHeader("Cache-Control", "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400");
         res.setHeader("Access-Control-Allow-Origin", "*");
         res.setHeader("Access-Control-Allow-Methods", "GET");
         res.setHeader("Vary", "Accept-Encoding");
         res.setHeader("X-Boda-Supabase-Backend", backend.name);
-        return res.status(200).json(data);
+        return res.status(200).json(countryFilter ? rows.filter((row) => rowMatchesCountry(row, countryFilter)) : rows);
       }
 
       lastError = new Error(`Supabase ${backend.name} returned ${response.status}`);
