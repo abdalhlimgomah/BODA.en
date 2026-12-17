@@ -14,9 +14,20 @@
   var COUNTRY_EXPLICIT_KEY = "boda_country_explicit";
   var COUNTRY_GEO_ENDPOINT = "/api/country";
   var COUNTRY_GEO_TIMEOUT_MS = 4000;
+  // Geo detection is cheap but not free: without this timestamp every new tab
+  // repeated /api/country before any product could render. Remember a detected
+  // country for a day while still letting an explicit choice win immediately.
+  var COUNTRY_GEO_AT_KEY = "boda_country_geo_at";
+  var COUNTRY_GEO_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
   var DEFAULT_COUNTRY = { code: "EG", name: "مصر", flag: "🇪🇬", slug: "egypt" };
   var CACHE_KEY = "boda_taager_products_cache_v2";
   var CACHE_TTL_MS = 10 * 60 * 1000;
+  // Ratings are cosmetic. Fetch them from the primary project with the raw
+  // fetch so a slow/failing RPC cannot rotate the whole site onto the broken
+  // backup backend (and cannot hold the product catalogue hostage).
+  var RATINGS_REST_URL = "https://msgqzgzoslearaprgiqq.supabase.co/rest/v1/ratings";
+  var RATINGS_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1zZ3F6Z3pvc2xlYXJhcHJnaXFxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzAzMzk3MTIsImV4cCI6MjA4NTkxNTcxMn0.fQu1toCisGIly8FZqHy3yoEwnY-e7vthk8PCmkBMifE";
+  var RATINGS_TIMEOUT_MS = 1500;
   var AUTH_FAILURE_BACKOFF_MS = 2 * 60 * 1000;
   var TAAGER_PRODUCTS_PAGE_SIZE = 100;
   var TAAGER_MAX_PAGES = 50;
@@ -83,6 +94,17 @@
     return text;
   }
 
+  // Jumia rows are stored in taager_products with an id that starts with
+  // "jumia" (English). Normalizers used to rewrite that id to "taager_..." and
+  // hard-code source="taager", which made the row lose its Jumia identity in
+  // listings/search even though the product page still resolved it.
+  function isJumiaProduct(item) {
+    if (!item) return false;
+    if (String(item.source || "").toLowerCase() === "jumia") return true;
+    var id = String(item.id || item.product_id || item.taager_product_id || "");
+    return /^jumia(?:$|[\W_0-9])/i.test(id);
+  }
+
   function parseArrayField(value) {
     if (Array.isArray(value)) return value;
     if (typeof value === "string") {
@@ -106,7 +128,9 @@
   var MEMORY_CACHE_TTL_MS = 5 * 60 * 1000;
   var IDB_DB_NAME = "buda_store_cache";
   var IDB_STORE_NAME = "taager_products";
-  var IDB_KEY_PREFIX = "list_v4_";
+  // v5: older entries stored Jumia ids rewritten to `taager_jumia...`, so the
+  // old buckets must be discarded or listings keep serving broken links.
+  var IDB_KEY_PREFIX = "list_v5_jumia_";
   var _taagerMemoryCache = {};
   var _idbDbPromise = null;
 
@@ -222,7 +246,8 @@
     if (localStorage.getItem(CACHE_KEY)) localStorage.removeItem(CACHE_KEY);
   } catch (_a) {}
 
-  function getCachedProducts(countryCode) {
+  function getCachedProducts(countryCode, allowStale) {
+    if (window.__BUDA_EMPTY_CART_SERVER_ONLY__ === true) return Promise.resolve(null);
     var cacheKey = getCacheKeyForCountry(countryCode);
     var mem = _taagerMemoryCache[cacheKey];
     if (mem && Date.now() - mem.t < MEMORY_CACHE_TTL_MS) {
@@ -237,12 +262,24 @@
         };
         return entry.products;
       }
-      idbDeleteKey(cacheKey);
+      // Offline fallback: search results may still use the last good catalogue
+      // even when the 10-minute cache window has expired. Normal callers keep
+      // the old behaviour and drop stale data.
+      if (allowStale && entry.products.length) {
+        _taagerMemoryCache[cacheKey] = {
+          t: entry.timestamp,
+          products: entry.products,
+        };
+        return entry.products;
+      }
+      // Keep the last good catalogue on disk; normal callers ignore it, while
+      // the search page can still use it as an offline fallback.
       return null;
     });
   }
 
   function setCachedProducts(products, countryCode) {
+    if (window.__BUDA_EMPTY_CART_SERVER_ONLY__ === true) return;
     var cacheKey = getCacheKeyForCountry(countryCode);
     _taagerMemoryCache[cacheKey] = { t: Date.now(), products: products };
     idbSet(cacheKey, { timestamp: Date.now(), products: products }).catch(function () {});
@@ -332,6 +369,10 @@
       if (isCountryExplicit()) return getSelectedCountry();
 
       var current = getSelectedCountry();
+      try {
+        var geoAt = Number(localStorage.getItem(COUNTRY_GEO_AT_KEY) || 0);
+        if (geoAt && Date.now() - geoAt < COUNTRY_GEO_CACHE_TTL_MS) return current;
+      } catch (_geo) {}
       var requested = current && current.code ? current.code : DEFAULT_COUNTRY.code;
 
       if (typeof fetch !== "function") return current;
@@ -359,6 +400,7 @@
         // through persistCountry (not setSelectedCountry) keeps the "explicit"
         // flag clear so a later visit can re-detect if the visitor travels.
         persistCountry(detected);
+        try { localStorage.setItem(COUNTRY_GEO_AT_KEY, String(Date.now())); } catch (_g) {}
         try {
           document.dispatchEvent(
             new CustomEvent("boda:country-detected", { detail: detected })
@@ -496,9 +538,10 @@
       availableCountries = ["EG"];
     }
 
+    var jumia = isJumiaProduct(item);
     var normalized = {
-      id: "taager_" + id,
-      source: "taager",
+      id: jumia ? id : "taager_" + id,
+      source: jumia ? "jumia" : "taager",
       taager_product_id: id,
       name: name,
       quick_details: quickDetails,
@@ -560,6 +603,7 @@
     if (!item || typeof item !== "object") return null;
 
     var storedId = sanitizeText(item.id);
+    var jumia = isJumiaProduct(item);
     var taagerProductId = sanitizeText(
       item.taager_product_id ||
       item.product_id ||
@@ -568,10 +612,10 @@
       (storedId.indexOf("taager_") === 0 ? storedId.slice(7) : storedId)
     );
     var id = storedId
-      ? (storedId.indexOf("taager_") === 0
+      ? (storedId.indexOf("taager_") === 0 || jumia
         ? storedId
         : (taagerProductId && storedId === taagerProductId ? "taager_" + taagerProductId : storedId))
-      : (taagerProductId ? "taager_" + taagerProductId : "");
+      : (taagerProductId ? (jumia ? taagerProductId : "taager_" + taagerProductId) : "");
     if (!id) return null;
 
     var image = sanitizeText(item.image || item.image_url || item.imageUrl || item.thumbnail);
@@ -587,7 +631,7 @@
 
     return {
       id: id,
-      source: "taager",
+      source: jumia ? "jumia" : "taager",
       raw_data: item.raw_data,
       sizes: item.sizes,
       colors: item.colors,
@@ -729,9 +773,15 @@
     var cc = String(countryCode || "").toUpperCase();
     if (!base || !key || !cc || typeof fetch !== "function") return [];
 
+    // Jumia rows often have no available_countries tag (the scraper targets
+    // Egypt). Include them in the server slice and let matchesCountry() apply
+    // the market rule locally instead of losing them at PostgREST level.
+    var countryFilter = "or=" + encodeURIComponent(
+      '(available_countries.cs.["' + cc + '"],source.eq.jumia)'
+    );
     var query = "select=" + encodeURIComponent(TAAGER_STORED_SELECT) +
       "&is_active=eq.true" +
-      "&available_countries=cs." + encodeURIComponent('["' + cc + '"]') +
+      "&" + countryFilter +
       "&limit=" + TAAGER_STORED_LIMIT;
 
     var headers = { apikey: key, Accept: "application/json" };
@@ -776,66 +826,97 @@
 
   async function annotateTaagerRatings(products) {
     if (!products || !products.length) return products;
-    var client = window.getSupabaseClient ? window.getSupabaseClient() : window.supabaseClient;
-    if (!client || typeof client.from !== "function") return products;
     var need = products.filter(function (p) { return !p || !(Number(p.reviewCount) > 0); });
     if (!need.length) return products;
     var sumMap = {};
     var cache = {};
-    try {
-      var stored = JSON.parse(localStorage.getItem("boda_ratings_cache") || "{}");
-      if (stored && stored.data && stored.at && Date.now() - Number(stored.at) < 86400000) {
-        cache = stored.data;
-      }
-      need.forEach(function (p) {
-        var id = String(p.id || "").trim();
-        var r = id && cache[id];
-        if (!r) return;
-        if (r.total > 0) {
-          p.rating = Number((r.sum / r.total).toFixed(1));
-          p.reviewCount = r.total;
-          p.ratingSource = "ratings";
-          p.rating_source = "ratings";
+    if (window.__BUDA_EMPTY_CART_SERVER_ONLY__ !== true) {
+      try {
+        var stored = JSON.parse(localStorage.getItem("boda_ratings_cache") || "{}");
+        if (stored && stored.data && stored.at && Date.now() - Number(stored.at) < 86400000) {
+          cache = stored.data;
         }
-      });
-      need = need.filter(function (p) {
-        var id = String(p.id || "").trim();
-        var r = id && cache[id];
-        return !r || (!r.total && !r.checked);
-      });
-    } catch (e) {}
+        need.forEach(function (p) {
+          var id = String(p.id || "").trim();
+          var r = id && cache[id];
+          if (!r) return;
+          if (r.total > 0) {
+            p.rating = Number((r.sum / r.total).toFixed(1));
+            p.reviewCount = r.total;
+            p.ratingSource = "ratings";
+            p.rating_source = "ratings";
+          }
+        });
+        need = need.filter(function (p) {
+          var id = String(p.id || "").trim();
+          var r = id && cache[id];
+          return !r || (!r.total && !r.checked);
+        });
+      } catch (e) {}
+    }
     var ids = need.map(function (p) { return String(p.id || "").trim(); }).filter(Boolean);
     if (!ids.length) return products;
-    try {
-      var chunks = [];
-      for (var i = 0; i < ids.length; i += 100) chunks.push(ids.slice(i, i + 100));
-      var results = await Promise.all(chunks.map(async function (c) {
-        var res = await client.rpc("get_ratings_summary", { product_ids: c });
-        if (res.error) return [];
-        return res.data || [];
-      }));
-      results.forEach(function (arr) {
-        arr.forEach(function (row) {
-          var id = String(row.item_id || "");
-          var total = Math.round(Number(row.total)) || 0;
-          if (!id) return;
-          if (total <= 0) {
-            if (cache) cache[id] = { sum: 0, total: 0, checked: true };
-            return;
-          }
-          var sum = (Math.round(Number(row.star1)) || 0) * 1
-            + (Math.round(Number(row.star2)) || 0) * 2
-            + (Math.round(Number(row.star3)) || 0) * 3
-            + (Math.round(Number(row.star4)) || 0) * 4
-            + (Math.round(Number(row.star5)) || 0) * 5;
-          sumMap[id] = { sum: sum, total: total };
-          if (cache) cache[id] = { sum: sum, total: total };
+
+    var rawFetch = window.__bodaRawFetch || (typeof fetch === "function" ? fetch : null);
+    if (!rawFetch) return products;
+
+    var chunks = [];
+    for (var i = 0; i < ids.length; i += 100) chunks.push(ids.slice(i, i + 100));
+
+    var results = await Promise.all(chunks.map(async function (chunk) {
+      var encoded = chunk.map(function (id) { return encodeURIComponent(id); }).join(",");
+      var url = RATINGS_REST_URL + "?select=item_id%2Crating&item_id=in.(" + encoded + ")";
+      var controller = typeof AbortController === "function" ? new AbortController() : null;
+      var timer = controller ? setTimeout(function () { controller.abort(); }, RATINGS_TIMEOUT_MS) : null;
+      try {
+        var headers = {
+          apikey: RATINGS_ANON_KEY,
+          Authorization: "Bearer " + RATINGS_ANON_KEY,
+          Accept: "application/json",
+        };
+        try {
+          var email = localStorage.getItem("userEmail") || localStorage.getItem("user_email") || "";
+          if (email) headers["x-user-email"] = email;
+        } catch (_e) {}
+        var response = await rawFetch(url, {
+          headers: headers,
+          signal: controller ? controller.signal : undefined,
         });
+        if (!response.ok) return { ids: chunk, rows: [], ok: false };
+        var rows = await response.json();
+        return { ids: chunk, rows: Array.isArray(rows) ? rows : [], ok: true };
+      } catch (e) {
+        return { ids: chunk, rows: [], ok: false };
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    }));
+
+    results.forEach(function (result) {
+      var byId = {};
+      result.rows.forEach(function (row) {
+        var id = String(row && row.item_id || "").trim();
+        var value = Number(row && row.rating) || 0;
+        if (!id || !(value > 0)) return;
+        var entry = byId[id] || (byId[id] = { sum: 0, total: 0 });
+        entry.sum += value;
+        entry.total += 1;
       });
-    } catch (e) {
-      console.warn("taager ratings annotation error", e);
-      return products;
-    }
+      // An empty successful answer is final for this batch: remember it so the
+      // next page load never repeats the same wide ratings query.
+      if (result.ok) {
+        result.ids.forEach(function (id) {
+          if (!byId[id]) cache[id] = { sum: 0, total: 0, checked: true };
+        });
+      }
+      Object.keys(byId).forEach(function (id) {
+        var value = byId[id];
+        if (!(value.total > 0)) return;
+        sumMap[id] = value;
+        cache[id] = { sum: value.sum, total: value.total };
+      });
+    });
+
     need.forEach(function (p) {
       var id = String(p.id || "").trim();
       var s = sumMap[id];
@@ -846,10 +927,22 @@
         p.rating_source = "ratings";
       }
     });
-    try {
-      localStorage.setItem("boda_ratings_cache", JSON.stringify({ at: Date.now(), data: cache }));
-    } catch (e2) {}
+    if (window.__BUDA_EMPTY_CART_SERVER_ONLY__ !== true) {
+      try {
+        localStorage.setItem("boda_ratings_cache", JSON.stringify({ at: Date.now(), data: cache }));
+      } catch (e2) {}
+    }
     return products;
+  }
+
+  function annotateRatingsInBackground(products) {
+    if (!products || !products.length) return;
+    try {
+      var task = annotateTaagerRatings(products);
+      if (task && typeof task.catch === "function") {
+        task.catch(function (e) { console.warn("taager ratings annotation failed", e); });
+      }
+    } catch (e) { /* ratings never block the catalogue */ }
   }
 
   async function fetchTaagerProducts(countryCode) {
@@ -861,13 +954,13 @@
     var requestPromise = (async function () {
     var cached = await getCachedProducts(countryCode);
     if (cached && cached.length) {
-      await annotateTaagerRatings(cached);
+      annotateRatingsInBackground(cached);
       return filterByCountry(cached, countryCode);
     }
 
     var storedProducts = await fetchStoredTaagerProducts(countryCode);
     if (storedProducts.length) {
-      await annotateTaagerRatings(storedProducts);
+      annotateRatingsInBackground(storedProducts);
       setCachedProducts(storedProducts, countryCode);
       document.dispatchEvent(new CustomEvent("boda:products-updated", {
         detail: { source: "taager-stored", count: storedProducts.length },
@@ -877,7 +970,7 @@
 
     var supabaseProducts = await fetchTaagerProductsFromSupabase(countryCode);
     if (supabaseProducts.length) {
-      await annotateTaagerRatings(supabaseProducts);
+      annotateRatingsInBackground(supabaseProducts);
       setCachedProducts(supabaseProducts, countryCode);
       document.dispatchEvent(new CustomEvent("boda:products-updated", {
         detail: { source: "taager-supabase", count: supabaseProducts.length },
@@ -978,6 +1071,10 @@
       return false;
     }
     if (countryField) return countryKeyMatches(countryField, upper);
+    // Jumia rows come from jumia.com.eg and may have no country tag at all.
+    // Treat those as Egyptian so they are not silently dropped from every
+    // listing; explicitly tagged Jumia rows still follow the tag above.
+    if (isJumiaProduct(product)) return upper === "EG";
     // A product with no country metadata is not evidence that it ships to this
     // country. Treating it as a match leaked one country's catalog into another.
     return false;

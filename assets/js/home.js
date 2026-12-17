@@ -14,6 +14,35 @@ function categoryIcon(emoji, color) {
     "</svg>"
   );
 }
+// Inline wordmark logos keep the featured-brands section crisp and avoid
+// relying on external logo CDNs that can be slow or blocked.
+function escapeXmlText(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+function brandLogo(text, options) {
+  options = options || {};
+  var fg = options.fg || "#111827";
+  var bg = options.bg || "#ffffff";
+  var accent = options.accent || "";
+  var fontSize = options.fontSize || 34;
+  return "data:image/svg+xml," + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 100">' +
+      '<rect width="240" height="100" rx="20" fill="' + bg + '"/>' +
+      (accent
+        ? '<rect x="0" y="0" width="12" height="100" rx="6" fill="' + accent + '"/>'
+        : "") +
+      '<text x="' + (accent ? 132 : 120) + '" y="60" text-anchor="middle" ' +
+        'font-family="Arial, Helvetica, sans-serif" font-size="' + fontSize + '" ' +
+        'font-weight="800" fill="' + fg + '" letter-spacing="1">' +
+        escapeXmlText(text) +
+      "</text>" +
+    "</svg>"
+  );
+}
 var HOME_CONFIG = {
   // Banners array — images, links, sizes
   banners: [
@@ -86,117 +115,246 @@ var HOME_CONFIG = {
     {
       name: "إلكترونيات",
       img: categoryIcon("💻", "#e8f1ff"),
-      link: "category.html?cat=electronics",
+      link: "category-landing.html?slug=electronics",
     },
     {
       name: "موبايلات",
       img: categoryIcon("📱", "#e9fbf4"),
-      link: "category.html?cat=phones",
+      link: "category-landing.html?slug=phones",
     },
     {
       name: "ملابس وأحذية",
       img: categoryIcon("👕", "#fff1e8"),
-      link: "category.html?cat=clothes",
+      link: "category-landing.html?slug=clothes",
     },
     {
       name: "تجميل وعناية",
       img: categoryIcon("💄", "#fce8f3"),
-      link: "category.html?cat=beauty-and-care",
+      link: "category-landing.html?slug=beauty-and-care",
     },
     {
       name: "عطور",
       img: categoryIcon("🧴", "#f3ecff"),
-      link: "category.html?cat=perfume",
+      link: "category-landing.html?slug=perfume",
     },
     {
       name: "رياضة",
       img: categoryIcon("🏋️", "#e8f7ff"),
-      link: "category.html?cat=sports",
+      link: "category-landing.html?slug=sports",
     },
     {
       name: "منزل ومطبخ",
       img: categoryIcon("🏠", "#fff7dd"),
-      link: "category.html?cat=home",
+      link: "category-landing.html?slug=home",
     },
     {
       name: "ساعات",
       img: categoryIcon("⌚", "#eef0ff"),
-      link: "category.html?cat=watches",
+      link: "category-landing.html?slug=watches",
     },
     {
       name: "سماعات",
       img: categoryIcon("🎧", "#e8f5f5"),
-      link: "category.html?cat=headphones",
+      link: "category-landing.html?slug=headphones",
     },
     {
       name: "ألعاب",
       img: categoryIcon("🎮", "#fdeaf0"),
-      link: "category.html?cat=toys",
+      link: "category-landing.html?slug=toys",
     },
     {
       name: "أطفال",
       img: categoryIcon("🧸", "#fff0e0"),
-      link: "category.html?cat=baby",
+      link: "category-landing.html?slug=baby",
     },
     {
       name: "أثاث وديكور",
       img: categoryIcon("🛋️", "#eff6e8"),
-      link: "category.html?cat=furniture",
+      link: "category-landing.html?slug=furniture",
     },
     {
       name: "مكتب ودراسة",
       img: categoryIcon("✏️", "#eef2ff"),
-      link: "category.html?cat=office",
+      link: "category-landing.html?slug=office",
     },
     {
       name: "كاميرات",
       img: categoryIcon("📷", "#f0f0f4"),
-      link: "category.html?cat=cameras",
+      link: "category-landing.html?slug=cameras",
     },
     {
       name: "مجوهرات",
       img: categoryIcon("💍", "#fff2f2"),
-      link: "category.html?cat=jewelry",
+      link: "category-landing.html?slug=jewelry",
     },
     {
       name: "هدايا",
       img: categoryIcon("🎁", "#fff0f6"),
-      link: "category.html?cat=gifts",
+      link: "category-landing.html?slug=gifts",
     },
   ],
-  // Brands
+  // Brands — key matches the live catalog's brand value so every card links
+  // to a listing that actually contains products.
   brands: [
     {
-      name: "نايك",
-      img: "https://upload.wikimedia.org/wikipedia/commons/a/a6/Logo_NIKE.svg",
-      link: "#",
+      key: "LC Waikiki",
+      name: "LC Waikiki",
+      label: "إل سي وايكيكي",
+      img: brandLogo("LC Waikiki", { bg: "#f7d117", fg: "#111111", fontSize: 28 }),
+      link: "products.html?brand=LC%20Waikiki",
+      tagline: "أزياء عائلية بأسعار ذكية",
+      accent: "#eab308",
     },
     {
-      name: "أديداس",
-      img: "https://upload.wikimedia.org/wikipedia/commons/2/20/Adidas_Logo.svg",
-      link: "#",
+      key: "Defacto",
+      name: "Defacto",
+      label: "ديفاكتو",
+      img: brandLogo("DeFacto", { bg: "#111111", fg: "#ffffff", fontSize: 34 }),
+      link: "products.html?brand=Defacto",
+      tagline: "ستايل شبابي لكل يوم",
+      accent: "#111111",
     },
     {
-      name: "أبل",
-      img: "https://upload.wikimedia.org/wikipedia/commons/f/fa/Apple_logo_black.svg",
-      link: "#",
+      key: "Nike",
+      name: "Nike",
+      label: "نايك",
+      img: brandLogo("NIKE", { bg: "#111111", fg: "#ffffff", fontSize: 40 }),
+      link: "products.html?brand=Nike",
+      tagline: "Just Do It",
+      accent: "#111111",
     },
     {
-      name: "لوريال",
-      img: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 80'%3E%3Crect width='220' height='80' rx='14' fill='%23ffffff'/%3E%3Crect x='24' y='20' width='40' height='40' rx='8' fill='%23f5d9b0'/%3E%3Cpath d='M44 30c8 0 14 6 14 14s-6 14-14 14-14-6-14-14 6-14 14-14z' fill='%23d48f1d'/%3E%3Ctext x='78' y='49' font-size='30' font-family='Georgia, serif' font-weight='700' fill='%23111'%3ELoreal%3C/text%3E%3C/svg%3E",
-      link: "#",
+      key: "ADIDAS",
+      name: "ADIDAS",
+      label: "أديداس",
+      img: brandLogo("adidas", { bg: "#ffffff", fg: "#111111", accent: "#111111", fontSize: 34 }),
+      link: "products.html?brand=ADIDAS",
+      tagline: "رياضة وأناقة",
+      accent: "#111111",
     },
     {
-      name: "باناسونيك",
-      img: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 80'%3E%3Crect width='240' height='80' rx='14' fill='%23ffffff'/%3E%3Crect x='26' y='20' width='44' height='40' rx='10' fill='%230b5cff'/%3E%3Ccircle cx='48' cy='40' r='10' fill='%23ffffff'/%3E%3Ctext x='86' y='49' font-size='28' font-family='Arial, sans-serif' font-weight='700' fill='%23111'%3EPanasonic%3C/text%3E%3C/svg%3E",
-      link: "#",
+      key: "Samsung",
+      name: "Samsung",
+      label: "سامسونج",
+      img: brandLogo("SAMSUNG", { bg: "#1428a0", fg: "#ffffff", fontSize: 26 }),
+      link: "products.html?brand=Samsung",
+      tagline: "تكنولوجيا بلا حدود",
+      accent: "#1428a0",
     },
     {
-      name: "فيليبس",
-      img: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 80'%3E%3Crect width='220' height='80' rx='14' fill='%23ffffff'/%3E%3Ccircle cx='48' cy='40' r='18' fill='%23007bff'/%3E%3Ccircle cx='48' cy='40' r='8' fill='%23ffffff'/%3E%3Ctext x='84' y='49' font-size='28' font-family='Arial, sans-serif' font-weight='700' fill='%23111'%3EPHILIPS%3C/text%3E%3C/svg%3E",
-      link: "#",
+      key: "Apple",
+      name: "Apple",
+      label: "أبل",
+      img: brandLogo("Apple", { bg: "#f5f5f7", fg: "#111111", fontSize: 38 }),
+      link: "products.html?brand=Apple",
+      tagline: "إبداع في كل تفصيلة",
+      accent: "#6b7280",
+    },
+    {
+      key: "Beko",
+      name: "Beko",
+      label: "بيكو",
+      img: brandLogo("Beko", { bg: "#e30613", fg: "#ffffff", fontSize: 38 }),
+      link: "products.html?brand=Beko",
+      tagline: "بيتك أذكى",
+      accent: "#e30613",
+    },
+    {
+      key: "Haier",
+      name: "Haier",
+      label: "هاير",
+      img: brandLogo("Haier", { bg: "#0057b8", fg: "#ffffff", fontSize: 38 }),
+      link: "products.html?brand=Haier",
+      tagline: "تبريد وراحة",
+      accent: "#0057b8",
+    },
+    {
+      key: "Midea",
+      name: "Midea",
+      label: "ميديا",
+      img: brandLogo("Midea", { bg: "#00a3e0", fg: "#ffffff", fontSize: 38 }),
+      link: "products.html?brand=Midea",
+      tagline: "أجهزة تعيش معاك",
+      accent: "#00a3e0",
+    },
+    {
+      key: "Casio",
+      name: "Casio",
+      label: "كاسيو",
+      img: brandLogo("CASIO", { bg: "#003399", fg: "#ffffff", fontSize: 36 }),
+      link: "products.html?brand=Casio",
+      tagline: "دقة على معصمك",
+      accent: "#003399",
+    },
+    {
+      key: "Philips",
+      name: "Philips",
+      label: "فيليبس",
+      img: brandLogo("PHILIPS", { bg: "#0b5ed7", fg: "#ffffff", fontSize: 28 }),
+      link: "products.html?brand=Philips",
+      tagline: "جودة تثق بها",
+      accent: "#0b5ed7",
+    },
+    {
+      key: "Panasonic",
+      name: "Panasonic",
+      label: "باناسونيك",
+      img: brandLogo("Panasonic", { bg: "#0b3d91", fg: "#ffffff", fontSize: 26 }),
+      link: "products.html?brand=Panasonic",
+      tagline: "تقنية يابانية",
+      accent: "#0b3d91",
+    },
+    {
+      key: "Sokany",
+      name: "Sokany",
+      label: "سوكاني",
+      img: brandLogo("SOKANY", { bg: "#f97316", fg: "#ffffff", fontSize: 32 }),
+      link: "products.html?brand=Sokany",
+      tagline: "مطبخك أسهل",
+      accent: "#f97316",
+    },
+    {
+      key: "TOTAL",
+      name: "TOTAL",
+      label: "توتال",
+      img: brandLogo("TOTAL", { bg: "#e11d48", fg: "#ffffff", fontSize: 38 }),
+      link: "products.html?brand=TOTAL",
+      tagline: "أدوات تعتمد عليها",
+      accent: "#e11d48",
     },
   ],
+  // The three large banners at the top of "برنداتك المميزة". Each one falls
+  // back to another brand that has stock if its catalog is empty.
+  featuredBrands: [
+    {
+      key: "LC Waikiki",
+      headline: "أزياء العيلة",
+      subline: "خصم يصل إلى 50%",
+      cta: "تسوق الآن",
+      badge: "الأكثر رواجاً",
+    },
+    {
+      key: "Samsung",
+      headline: "تكنولوجيا بلا حدود",
+      subline: "شاشات وهواتف بأحدث إصدارات",
+      cta: "اكتشف المزيد",
+      badge: "وصل حديثاً",
+    },
+    {
+      key: "Beko",
+      headline: "بيتك أذكى",
+      subline: "أجهزة منزلية تريح يومك",
+      cta: "تسوق الآن",
+      badge: "عروض خاصة",
+    },
+  ],
+  // Image-led discovery rail. Product art is drawn from the live catalog so
+  // this stays current without borrowing third-party campaign assets.
+ 
+  // Noon-style category rails. Categories are matched against the live
+  // product category; keywords are matched against the product name. The
+  // AND match keeps accessories (cases, cables, covers) out of the rails.
+
   // Section order — types: hero, banner, categories, brands, offers, for-you, category-products, daily, random, taager-extra, shein-trend, shein-style, shein-deal
   sections: [
     { type: "banner", index: 0 },
@@ -204,31 +362,22 @@ var HOME_CONFIG = {
     { type: "ad-hero" },
     { type: "categories" },
     { type: "features" },
+    { type: "category-rail", railKey: "fridges" },
+    { type: "category-rail", railKey: "screens" },
     { type: "mega-offers", id: "hm-mega-offers" },
     { type: "banner", index: 1 },
-    {
-      type: "shein-trend",
-      id: "hm-trend-1",
-      title: "اختيار الجميع",
-      badge: "تريند",
-    },
+
     { type: "banner", index: 2 },
     {
       type: "smart-categories",
       id: "hm-smart-cats",
       title: "تسوق حسب الفئة",
     },
-    {
-      type: "offers",
-      id: "hm-offers",
-      title: "عروض لك",
-      subtitle: "خصم أكبر من 30%",
-    },
+
     { type: "for-you", id: "hm-for-you", title: "قد يعجبك" },
-    {
-      type: "shein-trend",
-      id: "hm-sdeal-1",
-    },
+    { type: "official-brands", id: "hm-official-brands", title: "ستور البرندات الرسمية" },
+    { type: "recently-viewed", id: "hm-recently-viewed", title: "\u0645\u0646\u062a\u062c\u0627\u062a \u0634\u064a\u0643\u062a \u0639\u0644\u064a\u0647\u0627", viewAll: "product-listing.html?viewed=1" },
+
     { type: "banner", index: 3 },
     {
       type: "category-products",
@@ -237,25 +386,22 @@ var HOME_CONFIG = {
       mapKey: "beauty-products",
     },
     {
+      type: "electronics-showcase",
+      id: "hm-electronics-showcase",
+      title: "إلكترونيات",
+      viewAll: "product-listing.html?category=%D8%A5%D9%84%D9%83%D8%AA%D8%B1%D9%88%D9%86%D9%8A%D8%A7%D8%AA",
+    },
+    {
       type: "category-products",
       id: "hm-electronics",
-      title: "تقنية وصوت بجودة أعلى",
+      title: "عروض الإلكترونيات",
       mapKey: "electronics-products",
+      viewAll: "product-listing.html?category=%D8%A5%D9%84%D9%83%D8%AA%D8%B1%D9%88%D9%86%D9%8A%D8%A7%D8%AA",
+      strictCategory: true,
     },
     { type: "banner", index: 4 },
     { type: "daily", id: "hm-daily", title: "اكتشافات جديدة كل يوم" },
-    {
-      type: "shein-trend",
-      id: "hm-trend-2",
-      title: "الأكثر طلباً",
-      badge: "مبيعاً",
-    },
-    {
-      type: "shein-new",
-      id: "hm-new-1",
-      title: "جديدنا",
-      badge: "جديد",
-    },
+
     { type: "random", id: "hm-random", title: "مفاجآت تستحق التجربة" },
     {
       type: "taager-extra",
@@ -270,10 +416,7 @@ var HOME_CONFIG = {
       sortKey: "rating",
     },
     { type: "banner", index: 5 },
-    {
-      type: "shein-trend",
-      id: "hm-sdeal-2",
-    },
+
     { type: "banner", index: 6 },
     {
       type: "taager-extra",
@@ -312,6 +455,43 @@ const CATEGORY_MAP = {
     "cream",
   ],
   "electronics-products": [
+    "إلكترونيات",
+    "الكترونيات",
+    "تلفزيون",
+    "تلفزيونات",
+    "شاشة",
+    "screens",
+    "television",
+    "smart tv",
+    "هواتف",
+    "هاتف",
+    "موبايل",
+    "موبايلات",
+    "phone",
+    "phones",
+    "smartphone",
+    "iphone",
+    "samsung",
+    "لابتوب",
+    "لابتوبات",
+    "laptop",
+    "laptops",
+    "كمبيوتر",
+    "computer",
+    "كاميرا",
+    "كاميرات",
+    "camera",
+    "cameras",
+    "ساعة ذكية",
+    "ساعات ذكية",
+    "smart watch",
+    "smartwatch",
+    "gaming",
+    "جيمينج",
+    "ألعاب",
+    "العاب",
+    "gamepad",
+    "console",
     "سماعة",
     "سماعات",
     "سماعات رأس",
@@ -551,6 +731,17 @@ function escapeHtml(value) {
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;");
 }
+// Remote home configuration is editorial data. Some legacy rows contain the
+// literal strings "undefined" or "null"; never surface those to shoppers or
+// turn them into broken image requests.
+function hmSafeText(value, fallback) {
+  var text = String(value ?? "").trim();
+  if (!text || /^(undefined|null|nan)$/i.test(text)) return fallback || "";
+  return text;
+}
+function hmHasHomeVisualAsset(value) {
+  return !!hmSafeText(value);
+}
 function getImage(product, width) {
   var candidates = window.BudaStore?.getProductImages
     ? window.BudaStore.getProductImages(product)
@@ -559,7 +750,7 @@ function getImage(product, width) {
   return getImagePathRaw(primary, width || 400);
 }
 function getImagePathRaw(path, width) {
-  if (!path) return path;
+  if (!hmHasHomeVisualAsset(path)) return "";
   if (width && window.BudaStore?.getResizedImageUrl) {
     return window.BudaStore.getResizedImageUrl(path, width) || path;
   }
@@ -795,6 +986,77 @@ function filterProductsByCategoryCandidates(products, candidates) {
     });
   });
 }
+// Category rails need a slightly smarter Arabic normalizer than the legacy
+// filters: the catalog mixes ثلاجة/ثلاجه, أحذية/احذيه and similar spellings.
+function hmNormalizeArabic(value) {
+  return String(value || "")
+    .toLowerCase()
+    .replace(/[\u064B-\u0652\u0640]/g, "")
+    .replace(/[أإآٱ]/g, "ا")
+    .replace(/ى/g, "ي")
+    .replace(/ة/g, "ه")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+function hmIncludesAny(haystack, terms) {
+  if (!terms || !terms.length) return false;
+  var normalized = hmNormalizeArabic(haystack);
+  if (!normalized) return false;
+  return terms.some(function (term) {
+    var needle = hmNormalizeArabic(term);
+    return needle && normalized.indexOf(needle) !== -1;
+  });
+}
+function hmProductMatchesRail(product, rail) {
+  if (!product || !rail) return false;
+  var name = hmNormalizeArabic(product.name || product.title || "");
+  var category = hmNormalizeArabic(product.category || "");
+  var brand = hmNormalizeArabic(product.brand || "");
+  var haystack = name + " " + category + " " + brand;
+  if (hmIncludesAny(haystack, rail.exclude)) return false;
+  var categories = rail.categories || [];
+  var keywordCategories = rail.keywordCategories || [];
+  var keywords = rail.keywords || [];
+  var directMatch = categories.length > 0 && hmIncludesAny(category, categories);
+  var keywordCategoryMatch =
+    keywordCategories.length > 0 && hmIncludesAny(category, keywordCategories);
+  var keywordMatch = keywords.length > 0 && hmIncludesAny(name, keywords);
+  if (rail.match === "any") {
+    return directMatch || (keywordCategoryMatch && keywordMatch);
+  }
+  if (directMatch) return true;
+  if (keywordCategoryMatch) return keywordMatch;
+  if (!categories.length && !keywordCategories.length) return keywordMatch;
+  return false;
+}
+function hmDedupeProducts(products) {
+  var seen = {};
+  return (products || []).filter(function (p) {
+    if (!p || typeof p.id === "undefined" || p.id === null) return false;
+    var key = hmNormalizeArabic(p.name || "") + "|" + hmNormalizeArabic(p.brand || "");
+    if (seen[key]) return false;
+    seen[key] = true;
+    return true;
+  });
+}
+function hmRailProducts(rail) {
+  var matched = (HM.allProducts || []).filter(function (p) {
+    return hmProductMatchesRail(p, rail);
+  });
+  matched = hmDedupeProducts(matched);
+  matched.sort(function (a, b) {
+    var ar = resolvePrice(a);
+    var br = resolvePrice(b);
+    var arating = resolveRating(a);
+    var brating = resolveRating(b);
+    return (
+      (br.discountPercent || 0) - (ar.discountPercent || 0) ||
+      (brating.reviews || 0) - (arating.reviews || 0) ||
+      (brating.rating || 0) - (arating.rating || 0)
+    );
+  });
+  return matched;
+}
 function selectTodayProducts(products, term) {
   var filtered = filterProductsBySearchTerm(products, term);
   if (!filtered.length) return [];
@@ -873,7 +1135,7 @@ const HOME_PRODUCTS_IDB_STORE = "products";
 // market, so a Saudi visitor was handed the Egyptian cache entry.
 function homeProductsIdbKey() {
   var cc = (window.TaagerIntegration?.getSelectedCountry?.() || {}).code || "";
-  return "PRODUCTS:" + (String(cc).toUpperCase() || "NONE");
+  return "PRODUCTS:v2:" + (String(cc).toUpperCase() || "NONE");
 }
 function readHomeProductsIdbCache() {
   if (!window.indexedDB) return Promise.resolve(null);
@@ -1080,7 +1342,13 @@ function filterProductsByCountry(products, countryCode) {
         return String(entry || "").toUpperCase() === cc;
       });
     }
-    if (!pCountry) return false;
+    if (!pCountry) {
+      // Untagged Jumia rows are Egyptian (the scraper targets jumia.com.eg).
+      var isJumia =
+        String((p && p.source) || "").toLowerCase() === "jumia" ||
+        /^jumia(?:$|[\W_0-9])/i.test(String((p && p.id) || ""));
+      return isJumia && cc === "EG";
+    }
     return pCountry === cc;
   });
 }
@@ -1332,7 +1600,7 @@ function buildProductCard(product) {
     id +
     '" aria-label="إضافة إلى السلة">+</button>' +
     (variantCount > 1
-      ? '<span class="noon-variants-badge" title="متوفر بأكثر من لون ونوع"><img src="https://f.nooncdn.com/s/app/com/noon/images/colorVariants.svg" alt="" width="18" height="18" loading="lazy" /><span class="noon-variants-count">' + variantCount + '</span></span>'
+      ? '<span class="noon-variants-badge" title="متوفر بأكثر من لون ونوع"><span class="material-icons-outlined" aria-hidden="true">palette</span><span class="noon-variants-count">' + variantCount + '</span></span>'
       : "") +
     '</div>' +
     '<div class="noon-product-body">' +
@@ -1340,6 +1608,7 @@ function buildProductCard(product) {
     escapeHtml(product.name || "منتج") +
     "</h4>" +
     (sellerName ? '<div class="noon-seller">' + escapeHtml(sellerName) + "</div>" : "") +
+    '<div class="budoq-select-mark"><span class="material-icons-outlined" aria-hidden="true">verified</span><span>اختيار بودوكيو</span></div>' +
     (rr.reviews > 0
       ? '<div class="noon-rating-pill"><span class="noon-rating-stars">★</span> <span>' +
         rr.rating.toFixed(1) +
@@ -1750,7 +2019,7 @@ HM.renderProductCarousel = function (section, products) {
     escapeHtml(section.title || "") +
     "</h2>" +
     (section.viewAll
-      ? '<a href="' + escapeHtml(section.viewAll) + '">/a>'
+      ? '<a href="' + escapeHtml(section.viewAll) + '">عرض الكل</a>'
       : "") +
     "</div>" +
     '<div class="hm-section-body">' +
@@ -1783,22 +2052,172 @@ HM.renderProductCarousel = function (section, products) {
   return container;
 };
 
+// Noon-style category rail: large tinted header, one strong accent colour per
+// category, and the same performant product carousel used elsewhere.
+HM.renderCategoryRail = function (section) {
+  if (!window.BudaStore || !HM.contentEl) return null;
+  var rail =
+    HOME_CONFIG.categoryRails && HOME_CONFIG.categoryRails[section.railKey];
+  if (!rail) return null;
+  var list = hmRailProducts(rail).slice(
+    0,
+    Number(section.limit) || Number(rail.limit) || 10,
+  );
+  if (!list.length) return null;
+  var id = section.id || "hm-rail-" + section.railKey;
+  var viewAll = section.viewAll || rail.viewAll || "";
+  var title = section.title || rail.title || "";
+  var subtitle = section.subtitle || rail.subtitle || "";
+  var icon = section.icon || rail.icon || "local_offer";
+  var accent = section.accent || rail.accent || "#7c3aed";
+  var ink = section.ink || rail.ink || "#1e1b4b";
+  var soft = section.soft || rail.soft || "#ede9fe";
+  var softer = section.softer || rail.softer || "#f5f3ff";
+  var style =
+    "--rail-accent:" +
+    accent +
+    ";--rail-ink:" +
+    ink +
+    ";--rail-soft:" +
+    soft +
+    ";--rail-softer:" +
+    softer +
+    ";";
+  var html =
+    '<section class="hm-section hm-cat-rail hm-fade" id="sec-' +
+    escapeHtml(id) +
+    '" style="' +
+    escapeHtml(style) +
+    '">' +
+    '<div class="hm-cat-rail-head">' +
+    '<div class="hm-cat-rail-heading">' +
+    '<span class="hm-cat-rail-icon material-icons-outlined" aria-hidden="true">' +
+    escapeHtml(icon) +
+    "</span>" +
+    '<div class="hm-cat-rail-copy">' +
+    '<h2 class="hm-cat-rail-title">' +
+    escapeHtml(title) +
+    "</h2>" +
+    (subtitle
+      ? '<p class="hm-cat-rail-sub">' + escapeHtml(subtitle) + "</p>"
+      : "") +
+    "</div></div>" +
+    (viewAll
+      ? '<a class="hm-cat-rail-viewall" href="' +
+        escapeHtml(viewAll) +
+        '">عرض الكل <span class="material-icons-outlined">chevron_left</span></a>'
+      : "") +
+    "</div>" +
+    '<div class="hm-cat-rail-body">' +
+    '<div class="hm-carousel-wrap">' +
+    '<button class="hm-carousel-nav prev" type="button" aria-label="السابق"><span class="material-icons-outlined">chevron_right</span></button>' +
+    '<div class="hm-carousel" id="' +
+    escapeHtml(id) +
+    '"></div>' +
+    '<button class="hm-carousel-nav next" type="button" aria-label="التالي"><span class="material-icons-outlined">chevron_left</span></button>' +
+    "</div></div></section>";
+  var temp = document.createElement("div");
+  temp.innerHTML = html;
+  var sectionEl = temp.firstElementChild;
+  HM.contentEl.appendChild(sectionEl);
+  var container = sectionEl.querySelector(".hm-carousel");
+  if (!container) return null;
+  list.forEach(applyRatingsFromCache);
+  container.innerHTML = list
+    .map(function (p) {
+      return buildProductCard(p);
+    })
+    .join("");
+  attachProductCardEvents(container);
+  HM.enableCarouselDrag(container);
+  hmEnsureDisplayedRatings(list, sectionEl);
+  return container;
+};
+
+// "برنداتك المميزة" — clean brand tiles (Noon/Amazon-style), no promo CTA clutter.
+HM.renderFeaturedBrands = function (section) {
+  if (!HM.contentEl) return null;
+  var brands = HOME_CONFIG.brands || [];
+  if (!brands.length) return null;
+  var products = HM.allProducts || [];
+  var brandStats = {};
+  products.forEach(function (p) {
+    var key = hmNormalizeArabic(p.brand || "");
+    if (!key) return;
+    if (!brandStats[key]) brandStats[key] = { count: 0 };
+    brandStats[key].count++;
+  });
+  function statFor(brand) {
+    return brandStats[hmNormalizeArabic(brand.key || brand.name)] || null;
+  }
+  var items = brands
+    .map(function (brand) {
+      var stat = statFor(brand);
+      return stat && stat.count ? { brand: brand, count: stat.count } : null;
+    })
+    .filter(Boolean)
+    .sort(function (a, b) { return b.count - a.count; })
+    .slice(0, 12);
+  if (!items.length) {
+    // fallback: show configured brands even if counts missing
+    items = brands.slice(0, 12).map(function (brand) {
+      var stat = statFor(brand);
+      return { brand: brand, count: stat ? stat.count : 0 };
+    });
+  }
+  if (!items.length) return null;
+  function brandHref(brand) {
+    return brand.link || "products.html?brand=" + encodeURIComponent(brand.key || brand.name);
+  }
+  var html =
+    '<section class="hm-section hm-brands-showcase hm-fade" id="sec-' +
+    escapeHtml(section.id || "hm-featured-brands") + '">' +
+    '<div class="hm-sec-head hm-brands-showcase-head">' +
+    '<div class="hm-brands-showcase-copy">' +
+    '<h2 class="hm-sec-title">\u0628\u0631\u0646\u062f\u0627\u062a\u0643 \u0627\u0644\u0645\u0645\u064a\u0632\u0629</h2>' +
+    '<p class="hm-sec-sub hm-brands-showcase-sub">\u0645\u0627\u0631\u0643\u0627\u062a \u0639\u0627\u0644\u0645\u064a\u0629 \u0645\u062e\u062a\u0627\u0631\u0629 \u0628\u0623\u0633\u0639\u0627\u0631 \u062a\u0633\u062a\u0627\u0647\u0644</p>' +
+    '</div>' +
+    '<a class="hm-sec-link hm-brands-showcase-all" href="' +
+    escapeHtml(section.viewAll || "products.html") +
+    '">\u0639\u0631\u0636 \u0627\u0644\u0643\u0644 <span class="material-icons-outlined">chevron_left</span></a>' +
+    '</div>' +
+    '<div class="hm-brands-showcase-grid">';
+  items.forEach(function (item) {
+    var brand = item.brand;
+    var label = brand.label || brand.name || "";
+    html +=
+      '<a class="hm-brand-tile" href="' + escapeHtml(brandHref(brand)) + '" aria-label="' + escapeHtml(label) + '">' +
+      '<span class="hm-brand-tile-logo">' +
+      '<img src="' + getImagePathRaw(brand.img) + '" alt="' + escapeHtml(label) + '" loading="lazy" />' +
+      '</span>' +
+      '<span class="hm-brand-tile-name">' + escapeHtml(label) + '</span>' +
+      (item.count ? '<span class="hm-brand-tile-count">' + item.count + ' \u0645\u0646\u062a\u062c</span>' : '') +
+      '</a>';
+  });
+  html += '</div></section>';
+  var temp = document.createElement("div");
+  temp.innerHTML = html;
+  var el = temp.firstElementChild;
+  HM.contentEl.appendChild(el);
+  return el;
+};
+
 // ========== RENDER SECTIONS ==========
 // Preloads the first hero slide image (the LCP candidate) the moment the
 // dynamic config is ready, so its fetch starts before static sections paint.
 HM.preloadHeroLcp = function () {
   var slides = HOME_CONFIG && HOME_CONFIG.heroSlides;
   if (!slides || !slides.length || !slides[0] || !slides[0].img) return;
-  if (document.querySelector('link[rel="preload"][href="' + getImagePathRaw(slides[0].img, 1400) + '"]')) return;
+  if (document.querySelector('link[rel="preload"][href="' + getImagePathRaw(slides[0].img, hmNoonHeroActive() ? 900 : 1400) + '"]')) return;
   var preload = document.createElement("link");
   preload.rel = "preload";
   preload.as = "image";
-  preload.href = getImagePathRaw(slides[0].img, 1400);
+  preload.href = getImagePathRaw(slides[0].img, hmNoonHeroActive() ? 900 : 1400);
   preload.fetchPriority = "high";
   document.head.appendChild(preload);
 };
 
-HM.renderHero = function () {
+HM.renderHeroLegacy = function () {
   var slides = HOME_CONFIG.heroSlides;
   if (!slides || !slides.length) return;
   var bars = "";
@@ -1844,6 +2263,173 @@ HM.renderHero = function () {
   HM.preloadHeroLcp();
   HM.contentEl.appendChild(temp.firstElementChild);
 };
+
+// ===== هيرو بنفس شكل نون =====
+// أول صورة هيرو = البنر الثابت على الجنب، وفوقه سلايدر الإعلانات.
+// باقي صور الهيرو = كروت طويلة في سلايدر (3 في الشاشة). الأسهم بتظهر بالهوفر بس.
+// لو صور الهيرو أقل من 2، بيرجع للهيرو القديم تلقائي.
+function hmNoonHeroSlides() {
+  return (HOME_CONFIG.heroSlides || []).filter(function (s) {
+    return s && s.img;
+  });
+}
+function hmNoonHeroActive() {
+  return hmNoonHeroSlides().length >= 2;
+}
+function hmNoonHeroAds() {
+  var ads = (HOME_CONFIG._adBanners || []).filter(function (a) {
+    return a && a.image_url;
+  });
+  var used = 0;
+  (HOME_CONFIG.sections || []).forEach(function (s) {
+    if (s.type === "banner" && s.index >= 1) used++;
+  });
+  var free = ads.slice(used);
+  return free.length ? free : ads;
+}
+
+var HM_NH_CHEVRON =
+  '<svg width="8" height="14" viewBox="0 0 8 14" fill="none" aria-hidden="true"><path d="M6.5 1L1 7L6.5 13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+HM.renderHero = function () {
+  if (!hmNoonHeroActive()) return HM.renderHeroLegacy();
+  if (!HM.contentEl) return null;
+  var slides = hmNoonHeroSlides();
+  var fixed = slides[0];
+  var cards = slides.slice(1);
+  var ads = hmNoonHeroAds();
+
+  function img(url, w, eager, high) {
+    return (
+      '<img src="' + escapeHtml(getImagePathRaw(url, w)) + '" alt="" draggable="false" decoding="async" loading="' +
+      (eager ? "eager" : "lazy") + '"' + (high ? ' fetchpriority="high"' : "") + " />"
+    );
+  }
+  function btns(extra) {
+  }
+
+  var cardsHtml = cards.map(function (s, i) {
+    return '<a class="nh-card" href="' + escapeHtml(s.link || "#") + '">' + img(s.img, 700, i < 3, false) + "</a>";
+  }).join("");
+
+  var adHtml = "";
+  if (ads.length) {
+    adHtml =
+      '<div class="nh-ad nh-slider" data-loop="1" data-auto="' + (ads.length > 1 ? "1" : "0") + '">' +
+      '<div class="nh-track nh-ad-track">' +
+      ads.map(function (a, i) {
+        return (
+          '<a class="nh-ad-slide" href="' + escapeHtml(a.link_url || "#") + '">' + img(a.image_url, 900, i === 0, false) +
+          '<span class="nh-ad-badge">' + escapeHtml(a.badge_text || "مدفوع") + "</span></a>"
+        );
+      }).join("") +
+      "</div>" +
+      (ads.length > 1 ? btns(" nh-btn-sm") : "") +
+      "</div>";
+  }
+
+  var html =
+    '<div class="nh-wrap hm-fade" id="hm-noon-hero"><div class="nh-row">' +
+    '<div class="nh-main"><div class="nh-cards nh-slider"><div class="nh-track nh-cards-track">' + cardsHtml + "</div>" +
+    (cards.length > 1 ? btns("") : "") + "</div></div>" +
+    '<div class="nh-side">' + adHtml +
+    '<a class="nh-fixed" href="' + escapeHtml(fixed.link || "#") + '">' + img(fixed.img, 900, true, true) + "</a>" +
+    "</div></div></div>";
+
+  var temp = document.createElement("div");
+  temp.innerHTML = html;
+  var el = temp.firstElementChild;
+  HM.preloadHeroLcp();
+  HM.contentEl.appendChild(el);
+  Array.prototype.forEach.call(el.querySelectorAll(".nh-slider"), hmNhInitSlider);
+  return el;
+};
+
+function hmNhInitSlider(slider) {
+  var track = slider.querySelector(".nh-track");
+  if (!track) return;
+  var prev = slider.querySelector(".nh-prev");
+  var next = slider.querySelector(".nh-next");
+  var loop = slider.getAttribute("data-loop") === "1";
+  var auto = slider.getAttribute("data-auto") === "1";
+
+  function isRtl() { return getComputedStyle(track).direction === "rtl"; }
+  function gap() {
+    var g = parseFloat(getComputedStyle(track).columnGap);
+    return isNaN(g) ? 0 : g;
+  }
+  function maxScroll() { return track.scrollWidth - track.clientWidth; }
+  function update() {
+    if (loop) return;
+    var pos = Math.abs(track.scrollLeft);
+    if (prev) prev.disabled = pos <= 2;
+    if (next) next.disabled = pos >= maxScroll() - 2;
+  }
+  function go(dir) {
+    var sign = isRtl() ? -1 : 1;
+    var pos = Math.abs(track.scrollLeft);
+    var max = maxScroll();
+    if (loop && dir > 0 && pos >= max - 2) {
+      track.scrollTo({ left: 0, behavior: "smooth" });
+      return;
+    }
+    if (loop && dir < 0 && pos <= 2) {
+      track.scrollTo({ left: sign * max, behavior: "smooth" });
+      return;
+    }
+    track.scrollBy({ left: (track.clientWidth + gap()) * dir * sign, behavior: "smooth" });
+  }
+  if (prev) prev.addEventListener("click", function () { go(-1); });
+  if (next) next.addEventListener("click", function () { go(1); });
+  track.addEventListener("scroll", update, { passive: true });
+  window.addEventListener("resize", update);
+  window.setTimeout(update, 0);
+
+  // سحب بالماوس (اللمس بيشتغل طبيعي)
+  var down = false, moved = false, startX = 0, startLeft = 0;
+  track.addEventListener("pointerdown", function (e) {
+    if (e.pointerType !== "mouse" || e.button !== 0) return;
+    down = true; moved = false; startX = e.clientX; startLeft = track.scrollLeft;
+    track.style.scrollBehavior = "auto";
+    track.style.scrollSnapType = "none";
+    track.classList.add("nh-dragging");
+  });
+  window.addEventListener("pointermove", function (e) {
+    if (!down) return;
+    var dx = e.clientX - startX;
+    if (Math.abs(dx) > 5) moved = true;
+    track.scrollLeft = startLeft - dx;
+  });
+  window.addEventListener("pointerup", function () {
+    if (!down) return;
+    down = false;
+    track.classList.remove("nh-dragging");
+    var first = track.firstElementChild;
+    var unit = first ? first.getBoundingClientRect().width + gap() : track.clientWidth;
+    var idx = Math.round(Math.abs(track.scrollLeft) / unit);
+    var sign = isRtl() ? -1 : 1;
+    track.style.scrollSnapType = "";
+    track.style.scrollBehavior = "";
+    track.scrollTo({ left: sign * idx * unit, behavior: "smooth" });
+  });
+  track.addEventListener("click", function (e) {
+    if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; }
+  }, true);
+
+  // تشغيل تلقائي لسلايدر الإعلانات
+  if (auto && !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+    var paused = false;
+    slider.addEventListener("mouseenter", function () { paused = true; });
+    slider.addEventListener("mouseleave", function () { paused = false; });
+    slider.addEventListener("touchstart", function () { paused = true; }, { passive: true });
+    slider.addEventListener("touchend", function () { window.setTimeout(function () { paused = false; }, 4000); }, { passive: true });
+    var timer = window.setInterval(function () {
+      if (!document.body.contains(slider)) { window.clearInterval(timer); return; }
+      if (paused || document.hidden) return;
+      go(1);
+    }, 5000);
+  }
+}
 
 HM.renderBanner = function (section) {
   var idx = section.index;
@@ -1915,6 +2501,8 @@ HM.renderBanner = function (section) {
 // Picks the first home_ad_banners row NOT already shown by the regular ad slots
 // (slots use adBanners[idx-1] for banner index 1..n), so no image is duplicated.
 HM.renderAdHero = function () {
+  // الإعلانات بقت جوه الهيرو الجديد (سلايدر فوق البنر الثابت)
+  if (hmNoonHeroActive()) return null;
   var adBanners = HOME_CONFIG._adBanners;
   if (!adBanners || !adBanners.length) return null;
   var usedSlots = 0;
@@ -2143,17 +2731,145 @@ HM.renderOffers = function (section) {
   return HM.renderProductCarousel(section, offers.length ? offers : null);
 };
 
+
+HM.getRecentlyViewedIds = function (limit) {
+  var max = Math.max(0, Number(limit) || 0);
+  function read(store) {
+    try {
+      if (!store) return [];
+      var raw = store.getItem("boda_recently_viewed_products");
+      var arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+  }
+  var merged = read(window.localStorage).concat(read(window.sessionStorage));
+  // keep order by viewedAt desc when available, else keep first-seen order
+  merged = merged.map(function (item, idx) {
+    var id = "";
+    var ts = 0;
+    if (item && typeof item === "object") { id = item.id != null ? String(item.id) : ""; ts = Number(item.viewedAt || item.ts || 0) || 0; }
+    else if (item != null && item !== "") { id = String(item); }
+    return { id: String(id || "").trim(), ts: ts, idx: idx };
+  }).filter(function (x) { return !!x.id; });
+  merged.sort(function (a, b) { return (b.ts - a.ts) || (a.idx - b.idx); });
+  var ids = [];
+  var seen = {};
+  merged.forEach(function (item) {
+    if (seen[item.id]) return;
+    seen[item.id] = true;
+    ids.push(item.id);
+  });
+  return max ? ids.slice(0, max) : ids;
+};
+
+HM.renderRecentlyViewed = function (section) {
+  var ids = HM.getRecentlyViewedIds(25);
+  if (ids.length < 10) return null; // minimum 10 products before showing
+  var byId = {};
+  (HM.allProducts || []).forEach(function (p) {
+    if (p && p.id != null) byId[String(p.id)] = p;
+  });
+  var picks = [];
+  ids.forEach(function (id) {
+    var p = byId[String(id)];
+    if (!p && window.BudaStore && typeof window.BudaStore.getProductById === "function") {
+      try { p = window.BudaStore.getProductById(id); } catch (e) { p = null; }
+    }
+    if (p) picks.push(p);
+  });
+  if (picks.length < 10) return null;
+  var show = picks.slice(0, 10); // newest first, max 10 on home
+  var sec = Object.assign({}, section, { viewAll: section.viewAll || "product-listing.html?viewed=1" });
+  return HM.renderProductCarousel(sec, show);
+};
 HM.renderForYou = function (section) {
   var products = HM.allProducts;
   var picks = pickRandomProducts(products, 10, []);
   return HM.renderProductCarousel(section, picks);
 };
 
+// Electronics discovery lives directly above the matching deals rail. Each
+// tile uses a live product image when there is a match, otherwise its CSS/icon
+// fallback still makes the destination clear and keeps the grid balanced.
+function hmElectronicsTileProduct(products, terms) {
+  var matches = filterProductsByCategoryCandidates(products || [], terms || []);
+  if (!matches.length) return null;
+  return matches.slice().sort(function (a, b) {
+    return (
+      (resolvePrice(b).discountPercent || 0) - (resolvePrice(a).discountPercent || 0) ||
+      (resolveRating(b).rating || 0) - (resolveRating(a).rating || 0)
+    );
+  })[0];
+}
+
+HM.renderElectronicsShowcase = function (section) {
+  if (!HM.contentEl) return null;
+  var items = HOME_CONFIG.electronicsShowcase || [];
+  if (!items.length) return null;
+  var products = HM.allProducts || [];
+  var id = section.id || "hm-electronics-showcase";
+  var html =
+    '<section class="hm-section hm-fade hm-electronics-showcase" id="sec-' +
+    escapeHtml(id) +
+    '">' +
+    '<div class="hm-electronics-showcase-head">' +
+    '<div class="hm-electronics-showcase-title">' +
+    '<span class="hm-electronics-eyebrow">اختيارات تقنية على ذوقك</span>' +
+    '<h2>' +
+    escapeHtml(section.title || "إلكترونيات") +
+    "</h2></div>" +
+    (section.viewAll
+      ? '<a class="hm-electronics-view-all" href="' +
+        escapeHtml(section.viewAll) +
+        '"><span>شوف الكل</span><span class="material-icons-outlined" aria-hidden="true">arrow_back</span></a>'
+      : "") +
+    "</div>" +
+    '<div class="hm-electronics-tiles" role="list">' +
+    items
+      .map(function (item) {
+        var product = hmElectronicsTileProduct(products, item.terms);
+        var image = product ? getImage(product, 520) : "";
+        var emptyClass = image ? "" : " is-empty";
+        return (
+          '<a class="hm-electronics-tile hm-electronics-tile--' +
+          escapeHtml(item.tone || "cobalt") +
+          emptyClass +
+          '" role="listitem" href="' +
+          escapeHtml(item.link || "product-listing.html") +
+          '">' +
+          '<span class="hm-electronics-tile-art">' +
+          (image
+            ? '<img src="' +
+              escapeHtml(image) +
+              '" alt="' +
+              escapeHtml(item.title || "إلكترونيات") +
+              '" loading="lazy" decoding="async" onerror="this.style.display=\'none\';this.nextElementSibling.classList.add(\'is-visible\')" />'
+            : "") +
+          '<span class="hm-electronics-tile-fallback material-icons-outlined' +
+          (image ? "" : " is-visible") +
+          '" aria-hidden="true">' +
+          escapeHtml(item.icon || "devices") +
+          "</span></span>" +
+          '<span class="hm-electronics-tile-copy"><strong>' +
+          escapeHtml(item.title || "إلكترونيات") +
+          '</strong><span>تسوّق الآن<span class="material-icons-outlined" aria-hidden="true">arrow_back</span></span></span>' +
+          "</a>"
+        );
+      })
+      .join("") +
+    "</div></section>";
+  var temp = document.createElement("div");
+  temp.innerHTML = html;
+  var sectionEl = temp.firstElementChild;
+  HM.contentEl.appendChild(sectionEl);
+  return sectionEl;
+};
+
 HM.renderCategoryProducts = function (section) {
   var mapKey = section.mapKey;
   var candidates = CATEGORY_MAP[mapKey] || [mapKey];
   var filtered = filterProductsByCategoryCandidates(HM.allProducts, candidates);
-  if (filtered.length < 4) {
+  if (filtered.length < 4 && !section.strictCategory) {
     var uncategorized = HM.allProducts.filter(function (p) {
       var cat = String(p.category || "")
         .trim()
@@ -2261,7 +2977,7 @@ HM.renderSheinTrend = function (section) {
     "08," +
     pal[1] +
     '08)">' +
-    '<div class="hm-shein-trend-head">' +
+    '<div class="hm-shein-trend-header">' +
     (section.badge
       ? '<span class="hm-shein-badge" style="background:rgba(0,0,0,0.06);color:' +
         pal[0] +
@@ -2697,6 +3413,175 @@ HM.renderSheinBrands = function (section) {
   return temp.firstElementChild;
 };
 
+// ===== ستور البرندات الرسمية (Noon-style brand banner slider) =====
+// كل 3 بنرات = عمود. الرابط بيفتح صفحة المنتجات مفلترة بالبراند.
+var HM_OFFICIAL_BRANDS_IMG = "https://a.nooncdn.com/mpcms/EN0003/assets/";
+var HM_OFFICIAL_BRANDS = [
+    ["berghoff store", "c598a076-7756-4881-a33e-662f87bb1f07", "berghoff-store"],
+    ["vivo brandstore", "9c52096d-e337-4a61-84b9-249a9af2df76", "vivo-brandstore"],
+    ["ysl store", "298c9fa6-979d-4443-beb4-02f4b250a178", "ysl-store"],
+    ["kerastase store", "aa71693d-e54d-4723-be20-6f7372ace7c7", "kerastase-store"],
+    ["liqui moly", "9298e7d6-d285-450c-8084-6b36b61776d3", "liqui-moly"],
+    ["oraimo", "af2a67d8-b7f8-44bc-aa99-83367363ed6f", "oraimo"],
+    ["bosch store", "cf364fe2-997c-46d6-92c0-150565373435", "bosch-store"],
+    ["adidas store", "fd89feb1-2b95-44eb-9a3b-b9d99c9c73d3", "adidas-store"],
+    ["infinix", "c3fcf7da-ae71-494c-a31f-8343a76ac1e6", "infinix"],
+    ["aukey", "ea4f4ac0-81ad-41f8-8dec-b958beaa145f", "aukey"],
+    ["mercusys", "5f05b177-29b0-4f8d-bfa3-34f15bfb1249", "mercusys"],
+    ["Happy vision", "90c74f4d-d58e-421e-918e-0182b3af2530", "happy-vision"],
+    ["ezzelarab", "92da0689-1428-43f0-9998-1f097b508d77", "ezzelarab"],
+    ["trendyol brand store", "c0cd3a50-481e-4513-b78e-80231fdd00d4", "trendyol-brand-store"],
+    ["TPlink brand store", "f489af4d-abcb-4054-995c-b01cb78efd03", "tplink-brand-store"],
+    ["la roche posay store", "0b852e8b-a7ed-40bb-8ce0-ea41119d6216", "la-roche-posay-store"],
+    ["elaraby", "3777f7a1-cf90-4899-9524-e5fc2337780e", "elaraby"],
+    ["toshiba brand store", "37b9ec4b-293b-4c50-a73e-c90d78fe9ba1", "toshiba-brand-store"],
+    ["Ndarrah", "797ffc9d-4af8-4b97-8b17-3960193a5bd0", "ndarrah"],
+    ["elf brand store", "aab7b2d8-c9ec-4cce-a39a-1bfb3573beb0", "elf-brand-store"],
+    ["midea brand store", "e2c02925-94e0-4362-8a4e-4c96171d28c9", "midea-brand-store"],
+    ["limitless", "ae74994f-0d46-4821-abd8-239e83a7a869", "limitless"],
+    ["defacto", "259b5a46-9286-4fe4-8542-5098d0401f14", "defacto"],
+    ["starville store", "c0db2d85-0d17-499f-b796-3c8a9c3dd435", "starville-store"],
+    ["haier brand store", "c523cf8e-c789-4bb0-856c-ee2a967f0ce2", "haier-brand-store"],
+    ["casio official store", "2c20fbc6-d50a-4202-a79b-76af13a3fe9d", "casio-official-store"],
+    ["loreal store", "f1cbc7c2-9e63-44d6-a240-1d79f187def7", "loreal-store"],
+    ["yves rocher store", "7a996100-2e8f-406f-8d02-a4e282b94ab0", "yves-rocher-store"],
+    ["tank store", "ec9ecf80-1438-4c9a-9eaf-c306c0de118f", "tank-store"],
+    ["huawei official", "93f778d4-33bd-466a-b0af-42cdfcb600ad", "huawei-official"],
+    ["Molfix store", "5f1d8d43-d4c1-4bf9-a0f4-62bd7cff76fa", "molfix-store"],
+    ["eva store", "ee3e770e-eedf-406e-8182-d32b02697146", "eva-store"],
+    ["kiko milano", "26936857-2623-4555-9a5a-1983ac92e2c9", "kiko-milano"],
+    ["eucerin store", "cffd71f3-b9d1-4180-8456-7086395ed9f8", "eucerin-store"],
+    ["caesar brandstore", "bfb7de65-3f3f-49f4-8849-8285ee8ec788", "caesar-brandstore"],
+    ["womens secret store", "b325759d-1a29-4355-a97b-b7ec552aacf6", "womens-secret-store"],
+    ["flormar store", "d037e7ee-d0cd-4e16-9cfb-4d99743268ac", "flormar-store"],
+    ["Mobil brand store", "2f256876-d3ca-44fc-b7de-77c1612d8412", "mobil-brand-store"],
+    ["fresh store", "cce44d20-ff8d-4382-9916-a5fac6536891", "fresh-store"],
+    ["brides house store", "a995380c-a391-402b-8ee0-e4d262861223", "brides-house-store"],
+    ["philips store", "878b5565-3a9d-4749-84bf-895a5b25500f", "philips-store"],
+    ["lp store", "f5889f2d-66b3-414d-a675-08b74216fca8", "lp-store"],
+    ["dermactive store", "54efe85f-98cb-4651-946d-c16b34521fdc", "dermactive-store"],
+    ["cerave store", "e9a6d491-d4ea-43fb-bd46-88fccf0aa157", "cerave-store"],
+    ["schneider store", "19613570-7b2e-45e0-b068-0e8df9256c79", "schneider-store"],
+    ["rushbrush store", "a48f46e5-23b5-45df-a00e-14a4f21199b9", "rushbrush-store"],
+    ["bionnex store", "772165e2-4803-4027-bb75-7dd7a8cc15b6", "bionnex-store"],
+    ["kolagra store", "1d15de5d-4a13-45e8-a82d-c3fabd4cc5fc", "kolagra-store"],
+    ["familia brand store", "6030347b-1c49-4eec-964c-a96c4ecfde67", "familia-brand-store"],
+    ["dji", "7a100673-efcd-4f16-9813-bc50dc1bd810", "dji"],
+    ["papia brand store", "12fb6554-82fa-4838-bd7c-23a97ee721bf", "papia-brand-store"],
+    ["bebem store", "7be0837a-d673-4fa3-bffb-834597a15ae6", "bebem-store"],
+    ["Skechers brand store", "46b9d699-6908-4c56-a489-9eafb9e6a896", "skechers-brand-store"],
+    ["Anta Store", "7f5a95c9-ee1a-4f74-ac27-1634efce020c", "anta-store"],
+    ["acm store", "01de1d9e-e758-452b-923e-2c90babe2c88", "acm-store"],
+    ["lipton brand store", "60c21657-5295-4baa-961c-0f0f8e4a879d", "lipton-brand-store"],
+    ["ariika store", "56541518-6f29-4cb7-a1cf-3eaec5657bb5", "ariika-store"],
+    ["nivea store", "95ff7f2b-96d9-4e0a-b343-d7f31118c9a8", "nivea-store"],
+    ["superkids brand store", "eb497176-6e42-4798-be89-289c27853812", "superkids-brand-store"],
+    ["bosch tools store", "5071691e-72fc-4c7e-b59c-d9e7c8b75fd2", "bosch-tools-store"],
+    ["clary store", "8dff27c9-05d2-448e-afdb-54ea64564978", "clary-store"],
+    ["btc brand store", "b6b5189a-3ab8-4209-ac1d-e00a17ad4d11", "btc-brand-store"],
+    ["armani store", "1af6a994-d047-4540-8102-c06b3e0a7c71", "armani-store"],
+    ["catrice brand store", "ca127a78-f56a-4bfc-8a36-7d44049c2709", "catrice-brand-store"],
+    ["lancome store", "48e7498a-c9f9-4522-afa1-731828786867", "lancome-store"],
+    ["total brand store", "72e05cc6-e722-47bb-975c-bf88ba2cba30", "total-brand-store"],
+    ["nutriville brand store", "a39bc4e3-3cce-43e9-99ee-6c79123f700e", "nutriville-brand-store"],
+    ["spire store", "00eb2694-e999-4086-9fa3-7e80364a30c2", "spire-store"],
+    ["telofill store", "93fd9ace-1d52-4068-8aca-680e2714f030", "telofill-store"],
+    ["Ritex brand store", "50eb98e4-3486-4107-97f0-7e718288d1b8", "ritex-brand-store"],
+    ["garnier store", "0283b962-1219-42ed-b342-3825a127931a", "garnier-store"],
+    ["uriage store", "65b2b2a6-d3cf-4077-a485-72ee32e97042", "uriage-store"],
+    ["nuxe store", "60c5ae3f-4cb1-4881-a815-c946b90b0419", "nuxe-store"],
+    ["avene brand store", "6453241e-b3bb-4994-a95a-7da36f2e8f9a", "avene-brand-store"],
+    ["mlay store", "77fc02b0-c29a-4511-be2d-2447a39e1080", "mlay-store"],
+    ["leaves store", "03f9bb46-ecdd-4934-b12a-36da1108d84e", "leaves-store"],
+    ["forever21 brand store", "df4c5045-147b-4d17-a4c9-c4b777380d66", "forever21-brand-store"],
+    ["desigual brandstore", "17990460-d9af-44ad-a14f-129ceca7c31f", "desigual-brandstore"],
+    ["benetton brand store", "e8f0d5d4-a373-417e-8056-d285cf1e521d", "benetton-brand-store"],
+    ["zinnia brandstore", "a7da9168-2eb7-4f10-95d9-019a07a3ddde", "zinnia-brandstore"],
+    ["Neoflam brandstore", "cefc5a49-96be-4c9d-8699-110858a2d58d", "neoflam-brandstore"],
+    ["skinova store", "ad0efa57-3b4a-4355-8f0b-4ebfbe3dbc55", "skinova-store"],
+    ["lavie enrose brandstore", "4b4e9861-c60e-4fa8-b512-070be1b55a01", "lavie-enrose-brandstore"],
+    ["medinza store", "f5ac7627-ed95-4505-b7c4-9744c0143009", "medinza-store"],
+    ["skinify store", "171de931-63ab-4c9a-a230-532120ab2b56", "skinify-store"],
+    ["myvi", "7645cdf2-96ca-4152-99d1-71a377277903", "myvi"],
+    ["laptech brandstore", "8614daf1-54cb-42fa-bc9f-d577dea15ed6", "laptech-brandstore"],
+    ["essence", "c6df565a-73d6-4c82-87ae-1895255eefaf", "essence"],
+    ["vileda", "88bb13dd-7a15-4478-a7bb-b2e8490bd437", "vileda"],
+    ["salux", "c0b5e99a-3076-4d7b-9a2d-15d6fc3b787a", "salux"],
+    ["dermedic", "2ef56982-5a9f-4704-8ee3-7dd1d942edae", "dermedic"],
+    ["valentino store", "0c26315a-0bc3-47db-9296-2c192c3b2669", "valentino-store"],
+    ["ravin", "2959a898-3ae2-4b6e-82e8-8373eb0fa57f", "ravin"],
+    ["sam socks", "0b03e678-378f-40f3-84c9-39af67c8b4ae", "sam-socks"],
+    ["gliss", "424d83ac-d77d-4dfd-a23a-cf2f48ea42af", "gliss"],
+    ["niimbot", "a09eafa7-27fe-40b2-a05b-bff979bc1879", "niimbot"],
+    ["honor", "a33306a7-39a3-46e3-b4f0-ef0a8c804042", "honor"],
+    ["kingsmith", "4f2ad016-d3ea-4e04-b917-2065ede8963a", "kingsmith"],
+    ["black pearl", "37b1f32a-e876-4ea0-8aa8-5b1542216721", "black-pearl"],
+    ["elsewedy industries", "bbc8a4d5-f975-41f3-816e-f9daf7824ef9", "elsewedy-industries"],
+    ["mark ryden", "468ed9af-bf3c-48de-b80c-3da9840d8e77", "mark-ryden"],
+    ["icon", "3fae0fa0-36a7-4e3f-8982-aa36e1df6821", "icon"],
+    ["lotfy group", "bb7ffa94-01a5-40b7-bfc5-efc1f1a20cea", "lotfy-group"],
+    ["iLock brand store", "e46f8b48-232a-40b5-a1ec-5b591bef9082", "ilock-brand-store"],
+    ["home gallery store", "4305cac9-5ff9-4279-b72f-11bcd1788aa2", "home-gallery-store"]
+];
+
+HM.renderOfficialBrands = function (section) {
+  if (!HM.contentEl) return null;
+  var id = (section && section.id) || "hm-official-brands";
+  var title = (section && section.title) || "ستور البرندات الرسمية";
+  var arrow = '<svg viewBox="0 0 532 532"><path fill="currentColor" d="M355.66 11.354c13.793-13.805 36.208-13.805 50.001 0 13.785 13.804 13.785 36.238 0 50.034L201.22 266l204.442 204.61c13.785 13.805 13.785 36.239 0 50.044-13.793 13.796-36.208 13.796-50.002 0a5994246.277 5994246.277 0 0 0-229.332-229.454 35.065 35.065 0 0 1-10.326-25.126c0-9.2 3.393-18.26 10.326-25.2C172.192 194.973 332.731 34.31 355.66 11.354Z"/></svg>';
+  var cols = "";
+  for (var i = 0; i < HM_OFFICIAL_BRANDS.length; i += 3) {
+    cols += '<div class="obs-col">';
+    HM_OFFICIAL_BRANDS.slice(i, i + 3).forEach(function (b) {
+      var brandName = b[0].replace(/\s*(official\s*)?(brand\s*)?store$/i, "").trim() || b[0];
+      var base = HM_OFFICIAL_BRANDS_IMG + b[1] + ".png?width=";
+      cols +=
+        '<a class="obs-card" href="products.html?brand=' + encodeURIComponent(brandName) + '">' +
+        '<img alt="' + escapeHtml(b[0]) + '" loading="lazy" decoding="async"' +
+        ' src="' + base + '640"' +
+        ' srcset="' + base + '480 480w, ' + base + '640 640w, ' + base + '980 980w"' +
+        ' sizes="(max-width: 768px) 50vw, 25vw" /></a>';
+    });
+    cols += "</div>";
+  }
+  var html =
+    '<section class="hm-section hm-fade obs-section" id="sec-' + escapeHtml(id) + '">' +
+    '<div class="hm-section-head"><h2>' + escapeHtml(title) + "</h2></div>" +
+    '<div class="obs-wrapper">' +
+    '<button class="obs-btn obs-prev" type="button" aria-label="السابق" disabled>' + arrow + "</button>" +
+    '<div class="obs-track">' + cols + "</div>" +
+    '<button class="obs-btn obs-next" type="button" aria-label="التالي">' + arrow + "</button>" +
+    "</div></section>";
+  var temp = document.createElement("div");
+  temp.innerHTML = html;
+  var el = temp.firstElementChild;
+  HM.contentEl.appendChild(el);
+  hmBindOfficialBrands(el);
+  return el;
+};
+
+function hmBindOfficialBrands(sectionEl) {
+  var track = sectionEl.querySelector(".obs-track");
+  var prev = sectionEl.querySelector(".obs-prev");
+  var next = sectionEl.querySelector(".obs-next");
+  if (!track || !prev || !next) return;
+  function update() {
+    var max = track.scrollWidth - track.clientWidth;
+    var pos = Math.abs(track.scrollLeft);
+    prev.disabled = pos <= 2;
+    next.disabled = pos >= max - 2;
+  }
+  function page(dir) {
+    var rtl = getComputedStyle(track).direction === "rtl";
+    track.scrollBy({ left: track.clientWidth * dir * (rtl ? -1 : 1), behavior: "smooth" });
+  }
+  prev.addEventListener("click", function () { page(-1); });
+  next.addEventListener("click", function () { page(1); });
+  track.addEventListener("scroll", update, { passive: true });
+  window.addEventListener("resize", update);
+  window.setTimeout(update, 0);
+}
+
 // Section dispatch
 HM.renderSection = function (section) {
   switch (section.type) {
@@ -2712,10 +3597,20 @@ HM.renderSection = function (section) {
       return HM.renderFeatures();
     case "brands":
       return HM.renderBrands();
+    case "category-rail":
+      return HM.renderCategoryRail(section);
+    case "featured-brands":
+      return HM.renderFeaturedBrands(section);
     case "offers":
       return HM.renderOffers(section);
     case "for-you":
       return HM.renderForYou(section);
+    case "official-brands":
+      return HM.renderOfficialBrands(section);
+    case "recently-viewed":
+      return HM.renderRecentlyViewed(section);
+    case "electronics-showcase":
+      return HM.renderElectronicsShowcase(section);
     case "category-products":
       return HM.renderCategoryProducts(section);
     case "daily":
@@ -2750,10 +3645,11 @@ HM.renderAll = function () {
   startNoonBadgeRotator();
 };
 
-HM.renderSectionIntoSkeleton = function (skeletonEl, section, index) {
+HM.renderSectionIntoSkeleton = function (skeletonEl, section, index, insertBeforeEl) {
   if (!skeletonEl || !HM.contentEl) return null;
   var originalContentEl = HM.contentEl;
   var marker = document.createComment("hm-render-marker");
+  // Always append marker at end; renderSection appends after it (end of skeletonEl).
   skeletonEl.appendChild(marker);
   HM.contentEl = skeletonEl;
   try {
@@ -2764,6 +3660,10 @@ HM.renderSectionIntoSkeleton = function (skeletonEl, section, index) {
   var node = marker.nextElementSibling;
   marker.remove();
   if (node) node.setAttribute("data-hm-section-index", String(index));
+  // If there's no matching placeholder but there is a next placeholder, move node before it.
+  if (node && insertBeforeEl && insertBeforeEl.parentNode === skeletonEl && node !== insertBeforeEl) {
+    skeletonEl.insertBefore(node, insertBeforeEl);
+  }
   return node || null;
 };
 
@@ -2807,10 +3707,25 @@ function hmRenderRange(skeletonEl, startIndex, endIndex, onDone) {
     var placeholder = skeletonEl.querySelector(
       '[data-skeleton-index="' + index + '"]',
     );
-    var node = HM.renderSectionIntoSkeleton(skeletonEl, section, index);
+    // For sections without a matching skeleton placeholder, insert before the
+    // next placeholder so DOM order matches section config order.
+    var nextPlaceholder = null;
+    if (!placeholder) {
+      for (var j = index + 1; j < HOME_CONFIG.sections.length; j++) {
+        nextPlaceholder = skeletonEl.querySelector('[data-skeleton-index="' + j + '"]');
+        if (nextPlaceholder) break;
+      }
+    }
+    var node = HM.renderSectionIntoSkeleton(skeletonEl, section, index, nextPlaceholder);
     if (node) {
       node.classList.add("hm-reveal");
-      if (placeholder && placeholder !== node) placeholder.replaceWith(node);
+      if (placeholder && placeholder !== node) {
+        placeholder.replaceWith(node);
+      } else if (!placeholder && nextPlaceholder && node.parentNode === skeletonEl) {
+        // ensure correct position (renderSectionIntoSkeleton should have inserted before nextPlaceholder)
+      } else if (!placeholder && !nextPlaceholder) {
+        // appended at end is fine
+      }
     } else if (placeholder) {
       placeholder.remove();
     }
@@ -3265,12 +4180,7 @@ function renderSummerSection() {
       forYouIds.push(el.getAttribute("data-view-product"));
     });
   }
-  var container = HM.renderOffers({
-    id: "hm-summer",
-    title: "مقترح لك",
-    excludeIds: forYouIds,
-    rotate: true,
-  });
+
   var secEl = container ? container.closest(".hm-section") : null;
   if (!secEl) {
     var hidden = document.getElementById("sec-hm-summer");

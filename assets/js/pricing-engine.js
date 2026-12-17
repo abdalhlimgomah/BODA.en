@@ -26,7 +26,7 @@ var PricingEngine = {
     PricingEngine.currentCountry = PricingEngine.getCountry();
     // Fast path FIRST: cached tiers need no Supabase client, so pricing is
     // correct from the very first synchronous paint (10 min TTL).
-    if (PricingEngine._skipCache) {
+    if (PricingEngine._skipCache || window.__BUDA_EMPTY_CART_SERVER_ONLY__ === true) {
       PricingEngine._skipCache = false;
     } else {
       try {
@@ -86,10 +86,12 @@ var PricingEngine = {
         PricingEngine.tiers = filtered;
         PricingEngine.tiersLoaded = true;
         console.log("[PricingEngine] Loaded", filtered.length, "tiers for", cc, ":", JSON.stringify(PricingEngine.tiers));
-        // Persist for next page loads (10 min TTL)
-        try {
-          localStorage.setItem("buda_price_tiers_cache", JSON.stringify({ cc: cc, t: Date.now(), tiers: filtered }));
-        } catch (_wErr) {}
+        // Persist for next page loads (10 min TTL), except on the server-only cart page.
+        if (window.__BUDA_EMPTY_CART_SERVER_ONLY__ !== true) {
+          try {
+            localStorage.setItem("buda_price_tiers_cache", JSON.stringify({ cc: cc, t: Date.now(), tiers: filtered }));
+          } catch (_wErr) {}
+        }
         document.dispatchEvent(new CustomEvent("boda:pricing-updated"));
       } else {
         console.warn("[PricingEngine] No active tiers found in Supabase");

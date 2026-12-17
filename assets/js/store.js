@@ -551,22 +551,26 @@ function markSupabaseUnavailable(reason = "network") {
 
 // Offline-first sync: when DNS/network fails we back off and keep local products.
 // تحميل فوري من localStorage عشان ما ننتظرش async fetch
+var FAKE_PRICES_CACHE_TTL_MS = 10 * 60 * 1000;
 window._fakeOriginalPrices = {};
 try {
-  var _fopCached = localStorage.getItem("_fakeOriginalPrices");
-  if (_fopCached) {
-    var _fopParsed = JSON.parse(_fopCached);
-    if (_fopParsed && typeof _fopParsed === "object") window._fakeOriginalPrices = _fopParsed;
+  if (window.__BUDA_EMPTY_CART_SERVER_ONLY__ !== true) {
+    var _fopCached = localStorage.getItem("_fakeOriginalPrices");
+    if (_fopCached) {
+      var _fopParsed = JSON.parse(_fopCached);
+      if (_fopParsed && typeof _fopParsed === "object") window._fakeOriginalPrices = _fopParsed;
+    }
   }
 } catch (_e) {}
 
 async function loadFakeOriginalPrices() {
+  if (isServerOnlyCartPage()) return;
   if (isSupabaseTemporarilyUnavailable()) return;
   if (!window.supabaseClient || typeof window.supabaseClient.from !== "function") return;
   var nowMs = Date.now();
   try {
     var tsPrev = localStorage.getItem("_fakeOriginalPrices_ts");
-    if (tsPrev && nowMs - Number(tsPrev) < 60 * 1000 && Object.keys(window._fakeOriginalPrices || {}).length) {
+    if (tsPrev && nowMs - Number(tsPrev) < FAKE_PRICES_CACHE_TTL_MS && Object.keys(window._fakeOriginalPrices || {}).length) {
       return;
     }
   } catch (_e) {}
@@ -774,6 +778,7 @@ const _getAllProducts = () => {
     all = { ...all, ...window._supabaseProductCache };
   }
 
+  if (!isServerOnlyCartPage()) {
   for (let i = 0; i < localStorage.length; i += 1) {
     const key = localStorage.key(i);
     if (
@@ -835,6 +840,7 @@ const _getAllProducts = () => {
       }
     }
   }
+  }
 
   return all;
 };
@@ -853,6 +859,25 @@ const getCartKey = () => {
 const getCartUserEmail = () => {
   return (localStorage.getItem("userEmail") || "").toString().trim().toLowerCase();
 };
+
+// empty-cart.html operates with the server as the only source of truth.
+// These helpers keep the cart in memory after it has been fetched from Supabase.
+function isServerOnlyCartPage() {
+  return window.__BUDA_EMPTY_CART_SERVER_ONLY__ === true;
+}
+let _serverOnlyCart = [];
+let _serverOnlyCartLoaded = false;
+
+function purgeLocalCartCopies() {
+  try {
+    var keys = [];
+    for (var i = 0; i < localStorage.length; i += 1) {
+      var key = localStorage.key(i);
+      if (key === "cart" || key.indexOf("cart_") === 0) keys.push(key);
+    }
+    keys.forEach(function (k) { localStorage.removeItem(k); });
+  } catch (e) {}
+}
 
 const getWishlistKey = () => {
   const userEmail = localStorage.getItem("userEmail");
@@ -1088,15 +1113,23 @@ async function autoLoadWishlistFromSupabase() {
 }
 
 const getCart = () => {
+  if (isServerOnlyCartPage()) return _serverOnlyCart.slice();
   const cart = localStorage.getItem(getCartKey());
   return cart ? JSON.parse(cart) : [];
 };
 
 const saveCart = (cart) => {
-  localStorage.setItem(getCartKey(), JSON.stringify(cart));
+  const nextCart = Array.isArray(cart) ? cart : [];
+  if (isServerOnlyCartPage()) {
+    _serverOnlyCart = nextCart.slice();
+    updateCartCount();
+    if (_cartLoadedFromSupabase) syncCartToSupabase(_serverOnlyCart);
+    return;
+  }
+  localStorage.setItem(getCartKey(), JSON.stringify(nextCart));
   updateCartCount();
   if (_cartLoadedFromSupabase) {
-    syncCartToSupabase(cart);
+    syncCartToSupabase(nextCart);
   }
 };
 
@@ -1534,6 +1567,8 @@ window.BudaStore = {
   loadCartFromSupabase,
   loadWishlistFromSupabase,
   isWishlistLoaded: () => _wishlistLoadedFromSupabase,
+  isServerOnlyCart: isServerOnlyCartPage,
+  isCartLoaded: () => (isServerOnlyCartPage() ? _serverOnlyCartLoaded : _cartLoadedFromSupabase),
   refreshWishlist: resyncWishlistFromServer,
   getWishlist,
   saveWishlist,
@@ -1633,6 +1668,46 @@ if (document.readyState === "loading") {
 
 // تحميل العربة من Supabase عند تسجيل الدخول
 async function autoLoadCartFromSupabase() {
+  if (isServerOnlyCartPage()) {
+    const email = getCartUserEmail();
+    _serverOnlyCartLoaded = false;
+    window.__BUDA_CART_SERVER_ERROR__ = "";
+    purgeLocalCartCopies();
+
+    if (!email) {
+      _cartLoadedFromSupabase = true;
+      _serverOnlyCartLoaded = true;
+      _serverOnlyCart = [];
+      window.__BUDA_CART_SERVER_ERROR__ = "لعرض سلتك من السيرفر، سجّل الدخول أولاً.";
+      updateCartCount();
+      document.dispatchEvent(new CustomEvent("boda:cart-loaded", {
+        detail: { cart: [], source: "server", error: window.__BUDA_CART_SERVER_ERROR__ },
+      }));
+      return;
+    }
+
+    const supabaseCart = await loadCartFromSupabase();
+    _cartLoadedFromSupabase = true;
+    _serverOnlyCartLoaded = true;
+    if (supabaseCart === null) {
+      _serverOnlyCart = [];
+      window.__BUDA_CART_SERVER_ERROR__ = "تعذّر تحميل السلة من السيرفر. حاول مرة تانية.";
+    } else {
+      _serverOnlyCart = Array.isArray(supabaseCart) ? supabaseCart.slice() : [];
+      window.__BUDA_CART_SERVER_ERROR__ = "";
+    }
+    purgeLocalCartCopies();
+    updateCartCount();
+    document.dispatchEvent(new CustomEvent("boda:cart-loaded", {
+      detail: {
+        cart: _serverOnlyCart.slice(),
+        source: "server",
+        error: window.__BUDA_CART_SERVER_ERROR__,
+      },
+    }));
+    return;
+  }
+
   const email = getCartUserEmail();
   if (!email) {
     _cartLoadedFromSupabase = true;
@@ -1691,6 +1766,11 @@ if (document.readyState === "loading") {
 document.addEventListener("boda:user-logged-in", function () {
   _cartLoadedFromSupabase = false;
   _wishlistLoadedFromSupabase = false;
+  if (isServerOnlyCartPage()) {
+    _serverOnlyCartLoaded = false;
+    _serverOnlyCart = [];
+    window.__BUDA_CART_SERVER_ERROR__ = "";
+  }
   autoLoadCartFromSupabase();
   autoLoadWishlistFromSupabase();
 });
@@ -1727,6 +1807,7 @@ if (typeof window !== 'undefined') {
 // Listen for country changes and filter cart items that don't match the new country
 if (typeof window !== 'undefined') {
   document.addEventListener("boda:country-changed", function (e) {
+    if (isServerOnlyCartPage()) return;
     var newCountry = e?.detail?.code || "";
     if (!newCountry) return;
     
@@ -1749,6 +1830,7 @@ if (typeof window !== 'undefined') {
 
   // Filter cart on initial load based on current country
   function filterCartByCountry() {
+    if (isServerOnlyCartPage()) return;
     var countryCode = "";
     try {
       var selected = window.TaagerIntegration?.getSelectedCountry?.();

@@ -21,6 +21,7 @@ PL.state = {
     rating: "0",
     discount: "0",
     availOnly: false,
+    viewedOnly: false,
   },
   activeFilterCount: 0,
 };
@@ -60,14 +61,19 @@ PL.cacheDom = function () {
 PL.readUrlParams = function () {
   var params = new URLSearchParams(window.location.search);
   var f = PL.state.filters;
-  f.search = params.get("search") || "";
+  f.search = params.get("search") || params.get("q") || "";
   f.category = params.getAll("category") || [];
+  if (!f.category.length) {
+    var catSingle = params.get("cat") || params.get("slug") || "";
+    if (catSingle) f.category = [catSingle];
+  }
   f.brand = params.getAll("brand") || [];
   f.priceMin = params.get("priceMin") || "";
   f.priceMax = params.get("priceMax") || "";
   f.rating = params.get("rating") || "0";
   f.discount = params.get("discount") || "0";
   f.availOnly = params.get("availOnly") === "1";
+  f.viewedOnly = params.get("viewed") === "1";
   var page = parseInt(params.get("page"), 10);
   PL.state.currentPage = page > 0 ? page : 1;
   var sort = params.get("sort");
@@ -82,8 +88,14 @@ PL.readUrlParams = function () {
   if (f.brand.length) parts.push("ماركة: " + f.brand.join(", "));
   var typeVal = params.get("type");
   if (typeVal) parts.push("نوع: " + typeVal);
+  if (f.viewedOnly) parts.push("\u0645\u0646\u062a\u062c\u0627\u062a \u0634\u064a\u0643\u062a \u0639\u0644\u064a\u0647\u0627");
   if (parts.length) {
     PL.el.breadcrumbCurrent.textContent = parts.join(" | ");
+  }
+  if (f.viewedOnly) {
+    document.title = "\u0645\u0646\u062a\u062c\u0627\u062a \u0634\u064a\u0643\u062a \u0639\u0644\u064a\u0647\u0627 - BUDUQ";
+    var h = document.querySelector('.pl-page-title, .pl-title, h1');
+    if (h && !f.search && !f.category.length && !f.brand.length) h.textContent = "\u0645\u0646\u062a\u062c\u0627\u062a \u0634\u064a\u0643\u062a \u0639\u0644\u064a\u0647\u0627";
   }
 };
 
@@ -98,6 +110,7 @@ PL.syncUrl = function () {
   if (f.rating !== "0") params.set("rating", f.rating);
   if (f.discount !== "0") params.set("discount", f.discount);
   if (f.availOnly) params.set("availOnly", "1");
+  if (f.viewedOnly) params.set("viewed", "1");
   if (PL.state.currentPage > 1) params.set("page", String(PL.state.currentPage));
   if (PL.state.sortBy !== "default") params.set("sort", PL.state.sortBy);
   if (PL.state.viewMode !== "grid") params.set("view", PL.state.viewMode);
@@ -114,7 +127,67 @@ PL.getPerPage = function () {
   return 20;
 };
 
+PL.CATEGORY_KEYWORDS = {
+  "electronics": ["الكترون", "electronics", "electronic", "جهاز", "أجهزة", "laptop", "لابتوب", "تلفزيون", "tv", "شاشة", "كمبيوتر", "تابلت", "tablet", "موبايل", "سماعة", "كاميرا", "tech"],
+  "phones": ["موبايل", "هاتف", "phone", "mobile", "iphone", "samsung", "xiaomi", "oppo", "realme", "شاومي", "سامسونج", "ايفون", "جوال", "هواتف"],
+  "clothes": ["ملابس", "clothing", "apparel", "تيشيرت", "t-shirt", "shirt", "قميص", "بنطلون", "pants", "جينز", "jeans", "فستان", "dress", "fashion", "هودي", "جاكيت", "عباية", "أزياء", "ازياء"],
+  "beauty-and-care": ["جمال", "عناية", "beauty", "care", "skin", "makeup", "مكياج", "كريم", "سيروم", "شعر"],
+  "perfume": ["عطر", "perfume", "fragrance", "عطور", "برفان"],
+  "sports": ["رياض", "sport", "fitness", "gym", "تمرين", "رياضي", "رياضة"],
+  "home": ["منزل", "مطبخ", "home", "kitchen", "بيت", "ديكور", "house"],
+  "watches": ["ساعة", "watch", "ساعات", "smart watch"],
+  "headphones": ["سماعة", "headphone", "earphone", "earbud", "audio", "سماعات", "ايربود", "airpod"],
+  "toys": ["لعبة", "ألعاب", "العاب", "toy", "toys"],
+  "baby": ["طفل", "أطفال", "اطفال", "baby", "kids", "رضاعة", "حفاض"],
+  "furniture": ["أثاث", "اثاث", "furniture", "كنبة", "كرسي", "طاولة", "سرير"],
+  "office": ["مكتب", "office", "stationery", "قرطاسية"],
+  "cameras": ["كاميرا", "camera", "تصوير", "lens", "كاميرات"],
+  "jewelry": ["مجوهر", "ذهب", "فضة", "jewelry", "accessory", "اكسسوار", "إكسسوار", "خاتم", "سلسلة", "مجوهرات"],
+  "gifts": ["هدية", "هدايا", "gift", "gifts"],
+  "women-fashion": ["ملابس", "حريمي", "نسائي", "women", "dress", "فساتين", "عباية"],
+  "men-fashion": ["ملابس", "رجالي", "men", "قميص", "تيشيرت"]
+};
+
+PL.getCategoryKeywords = function (slug) {
+  if (!slug) return null;
+  var key = String(slug).toLowerCase().trim();
+  if (PL.CATEGORY_KEYWORDS[key]) return PL.CATEGORY_KEYWORDS[key];
+  // try to normalize common variants
+  key = key.replace(/[_\s]+/g, "-");
+  if (PL.CATEGORY_KEYWORDS[key]) return PL.CATEGORY_KEYWORDS[key];
+  return null;
+};
+
 // ========== FILTER LOGIC ==========
+
+PL.getRecentlyViewedIds = function (limit) {
+  var max = Math.max(0, Number(limit) || 0);
+  function read(store) {
+    try {
+      if (!store) return [];
+      var raw = store.getItem("boda_recently_viewed_products");
+      var arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+  }
+  var merged = read(window.localStorage).concat(read(window.sessionStorage));
+  merged = merged.map(function (item, idx) {
+    var id = "";
+    var ts = 0;
+    if (item && typeof item === "object") { id = item.id != null ? String(item.id) : ""; ts = Number(item.viewedAt || item.ts || 0) || 0; }
+    else if (item != null && item !== "") { id = String(item); }
+    return { id: String(id || "").trim(), ts: ts, idx: idx };
+  }).filter(function (x) { return !!x.id; });
+  merged.sort(function (a, b) { return (b.ts - a.ts) || (a.idx - b.idx); });
+  var ids = [];
+  var seen = {};
+  merged.forEach(function (item) {
+    if (seen[item.id]) return;
+    seen[item.id] = true;
+    ids.push(item.id);
+  });
+  return max ? ids.slice(0, max) : ids;
+};
 PL.matchProduct = function (p) {
   var f = PL.state.filters;
 
@@ -127,9 +200,34 @@ PL.matchProduct = function (p) {
   // Category (OR within)
   if (f.category.length) {
     var pCat = (p.category || "").toLowerCase();
+    var pCatSlug = (p.category_slug || p.categorySlug || p.category_id || p.section || "").toLowerCase();
+    var pName = (p.name || p.title || "").toLowerCase();
+    var pDesc = (p.description || "").toLowerCase();
     var match = false;
     for (var ci = 0; ci < f.category.length; ci++) {
-      if (pCat.indexOf(f.category[ci].toLowerCase()) > -1) { match = true; break; }
+      var needle = String(f.category[ci] || "").toLowerCase().trim();
+      if (!needle) continue;
+      var needleSlug = needle.replace(/[_\s]+/g, "-");
+      // direct match (Arabic name or exact slug stored on product)
+      if (pCat === needle || pCatSlug === needle || pCatSlug === needleSlug) { match = true; break; }
+      if (pCat.indexOf(needle) > -1 || pCatSlug.indexOf(needle) > -1) { match = true; break; }
+      // slug/keyword alias match (e.g. "electronics" -> إلكترونيات/الكتروني...)
+      var kws = PL.getCategoryKeywords(needleSlug) || PL.getCategoryKeywords(needle);
+      if (kws && kws.length) {
+        for (var ki = 0; ki < kws.length; ki++) {
+          var kw = String(kws[ki] || "").toLowerCase().trim();
+          if (!kw) continue;
+          if (pCat.indexOf(kw) > -1 || pCatSlug.indexOf(kw) > -1) { match = true; break; }
+          // for name/desc only use meaningful keywords (avoid overly generic short tokens)
+          if (kw.length >= 3 && (pName.indexOf(kw) > -1 || pDesc.indexOf(kw) > -1)) { match = true; break; }
+        }
+        if (match) break;
+      }
+      // fallback: if needle is a slug token (latin), try matching tokenized slug against name words
+      if (!kws && /^[a-z0-9\-]+$/.test(needleSlug)) {
+        var token = needleSlug.replace(/-/g, " ");
+        if (token.length >= 3 && (pName.indexOf(token) > -1 || pCat.indexOf(token) > -1)) { match = true; break; }
+      }
     }
     if (!match) return false;
   }
@@ -180,7 +278,22 @@ PL.matchProduct = function (p) {
 
 PL.applyFilters = function () {
   var all = PL.state.allProducts;
-  var filtered = all.filter(function (p) { return PL.matchProduct(p); });
+  var filtered;
+  if (PL.state.filters && PL.state.filters.viewedOnly) {
+    var viewedIds = PL.getRecentlyViewedIds(25);
+    var byId = {};
+    all.forEach(function (p) { if (p && p.id != null) byId[String(p.id)] = p; });
+    filtered = [];
+    viewedIds.forEach(function (id) {
+      var p = byId[String(id)];
+      if (!p && window.BudaStore && typeof window.BudaStore.getProductById === "function") {
+        try { p = window.BudaStore.getProductById(id); } catch (e) { p = null; }
+      }
+      if (p && PL.matchProduct(p)) filtered.push(p);
+    });
+  } else {
+    filtered = all.filter(function (p) { return PL.matchProduct(p); });
+  }
   PL.state.filtered = filtered;
   PL.updateActiveFilterCount();
   PL.state.perPage = PL.getPerPage();
@@ -192,6 +305,9 @@ PL.applyFilters = function () {
 // ========== SORT ==========
 PL.sortProducts = function (products) {
   var sorted = [].concat(products);
+  if (PL.state.filters && PL.state.filters.viewedOnly && PL.state.sortBy === "default") {
+    return sorted; // preserve newest-first viewed order
+  }
   switch (PL.state.sortBy) {
     case "price-asc":
       sorted.sort(function (a, b) { return resolvePrice(a).finalPrice - resolvePrice(b).finalPrice; });
@@ -548,6 +664,7 @@ PL.bindEvents = function () {
       rating: "0",
       discount: "0",
       availOnly: false,
+      viewedOnly: false,
     };
     PL.state.sortBy = "default";
     PL.state.currentPage = 1;
@@ -715,11 +832,18 @@ PL.fetchProducts = async function () {
   // Filter by current country
   var currentCountry = (window.TaagerIntegration?.getSelectedCountry?.() || {}).code;
   source = (source || []).filter(function (p) {
+    if (!currentCountry) return true; // no resolved country -> don't hide products
     if (window.TaagerIntegration && typeof window.TaagerIntegration.matchesCountry === "function") {
+      var hasCountryMeta = !!(p && (p.country || p.country_code || (Array.isArray(p.available_countries) && p.available_countries.length)));
+      if (!hasCountryMeta) {
+        // Products with no country metadata: keep them (catalog/manual items) instead of hiding everything.
+        // Jumia/explicitly tagged Taager items will have metadata and are filtered strictly.
+        return true;
+      }
       return window.TaagerIntegration.matchesCountry(p, currentCountry);
     }
     var pCountry = (p?.country || p?.country_code || "").toUpperCase();
-    if (!pCountry) return false;
+    if (!pCountry) return true;
     return pCountry === String(currentCountry || "").toUpperCase();
   });
 

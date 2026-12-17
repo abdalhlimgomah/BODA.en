@@ -108,7 +108,7 @@ function getNoonHeaderHTML() {
     '      <span class="buda-search-icon">',
     '        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>',
     '      </span>',
-    '      <input id="buda-header-search-input" class="buda-search-box__input" type="text" data-search-target="search.html" data-desktop-search="1" placeholder="ابحث..." autocomplete="off" />',
+    '      <input id="buda-header-search-input" class="buda-search-box__input" type="text" data-search-target="search.html" placeholder="ابحث..." autocomplete="off" />',
     '    </div>',
     '  </div>',
     '  <div class="buda-header__nav-group">',
@@ -156,8 +156,7 @@ function injectLegacyHiddenElements() {
     '<div id="budaLocationTrigger" class="buda-v2-hidden"></div>' +
     '<strong id="deliver-to-text" class="buda-v2-hidden"></strong>' +
     '<button id="budaLangTrigger" class="buda-v2-hidden"></button>' +
-    '<div id="budaAccountTrigger" class="buda-v2-hidden"><div class="buda-header__account-dropdown" id="budaAccountDropdown">' + accountItems + '</div></div>' +
-    '<nav class="buda-header__nav buda-v2-hidden" id="budaHeaderNav" role="navigation" aria-label="التصنيفات الرئيسية"></nav>';
+    '<div id="budaAccountTrigger" class="buda-v2-hidden"><div class="buda-header__account-dropdown" id="budaAccountDropdown">' + accountItems + '</div></div>';
   if (!document.getElementById('buda-legacy-container')) {
     var c = document.createElement('div');
     c.id = 'buda-legacy-container';
@@ -230,6 +229,20 @@ function injectDesktopElements() {
   header.innerHTML = getNoonHeaderHTML();
   header.classList.add('buda-header');
   ensureModals();
+}
+
+// Category bar (Jumia-style mega menu). It used to live inside the hidden
+// #buda-legacy-container, so it never appeared in the desktop header.
+function ensureCategoryNav() {
+  if (document.getElementById('budaHeaderNav')) return;
+  var header = document.querySelector('.app-header');
+  if (!header) return;
+  var nav = document.createElement('nav');
+  nav.className = 'buda-header__nav';
+  nav.id = 'budaHeaderNav';
+  nav.setAttribute('role', 'navigation');
+  nav.setAttribute('aria-label', 'التصنيفات الرئيسية');
+  header.appendChild(nav);
 }
 
 function injectFloatingSearch() {
@@ -596,8 +609,6 @@ function hideBottomNavOnDesktop() {
   function initSearchRedirect() {
     document.querySelectorAll("[data-search-target]").forEach((input) => {
       const target = input.getAttribute("data-search-target") || "search.html";
-      // Desktop: البحث يفتح لوحة مدمجة في الصفحة بدل الانتقال لصفحة البحث
-      if (input.hasAttribute("data-desktop-search")) return;
       const redirect = () => {
         if (window.location.pathname.toLowerCase().includes("/search.html")) return;
         window.location.href = target;
@@ -613,11 +624,11 @@ function hideBottomNavOnDesktop() {
           window.location.href = url;
         }
       });
-      var searchWrap = input.closest('.app-search, .buda-header__search');
+      var searchWrap = input.closest('.buda-search-box, .buda-header__search-inline, .app-search, .buda-header__search');
       if (searchWrap) {
         searchWrap.addEventListener("click", function (e) {
           if (e.target === input || input.contains(e.target)) return;
-          if (e.target.closest('.buda-search-clear, #clear-button, #search-button')) return;
+          if (e.target.closest('.buda-search-clear, .buda-search-camera, #clear-button, #search-button')) return;
           redirect();
         });
       }
@@ -760,7 +771,7 @@ function hideBottomNavOnDesktop() {
       }
       resultsSec.hidden = false;
       allEl.hidden = false;
-      allEl.innerHTML = '<a href="search.html?q=' + encodeURIComponent(t) + '">عرض كل النتائج لـ "' + escapeHtml(t) + '" <span aria-hidden="true">←</span></a>';
+      allEl.innerHTML = '<a href="search.html?q=' + encodeURIComponent(t) + '">عرض كل النتائج عن "' + escapeHtml(t) + '" <span aria-hidden="true">←</span></a>';
     }
 
     input.addEventListener("focus", function () { openPanel(input.value); });
@@ -1636,6 +1647,7 @@ function hideBottomNavOnDesktop() {
 
   document.addEventListener("DOMContentLoaded", function () {
     injectDesktopElements();
+    ensureCategoryNav();
     injectFloatingSearch();
     injectLegacyHiddenElements();
     ensureSidebar();
@@ -1664,273 +1676,316 @@ function hideBottomNavOnDesktop() {
     var css = document.createElement("style");
     css.id = "boda-mega-css";
     css.textContent =
-      '.buda-header__nav{display:flex;align-items:stretch;background:#fff;border-bottom:1px solid var(--color-border,#e5e7eb);overflow:visible;position:relative;z-index:var(--z-base,1);width:100%;padding:0;box-sizing:border-box}' +
-      '.taager-mega-scroll{display:flex;align-items:stretch;gap:0;overflow-x:auto;overflow-y:hidden;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;flex:1;padding:0;margin:0;direction:rtl}' +
-      '.taager-mega-scroll::-webkit-scrollbar{display:none}' +
-      '.taager-mega-item{position:relative;flex-shrink:0;display:flex;align-items:stretch}' +
-      '.taager-mega-trigger{display:flex;align-items:center;gap:6px;padding:10px 14px;border:none;background:transparent;font-size:13px;font-weight:500;color:var(--color-text,#333);cursor:pointer;white-space:nowrap;transition:color .15s,border-bottom-color .15s;border-bottom:2px solid transparent;font-family:inherit}' +
-      '.taager-mega-trigger svg{width:18px;height:18px;color:var(--color-text-muted,#999);transition:color .15s}' +
-      '.taager-mega-trigger:hover,.taager-mega-item.is-open .taager-mega-trigger{color:var(--color-primary,#6D28D9);border-bottom-color:var(--color-primary,#6D28D9)}' +
-      '.taager-mega-trigger:hover svg,.taager-mega-item.is-open .taager-mega-trigger svg{color:var(--color-primary,#6D28D9)}' +
-      '.taager-mega-dropdown{position:fixed;z-index:9999;background:var(--color-surface,#fff);border:1px solid var(--color-border,#e5e7eb);border-radius:var(--radius-md,12px);box-shadow:var(--shadow-lg,0 8px 30px rgba(0,0,0,.12));padding:8px;display:none;flex-direction:column;gap:2px;min-width:200px;pointer-events:none;opacity:0;transition:opacity .15s}' +
-      '.taager-mega-item:hover .taager-mega-dropdown,.taager-mega-item.is-open .taager-mega-dropdown{display:flex;pointer-events:auto;opacity:1}' +
-      '.taager-mega-sub{display:flex;align-items:center;gap:10px;padding:8px 12px;border:none;background:transparent;font-size:13px;color:var(--color-text,#333);cursor:pointer;border-radius:var(--radius-xs,8px);transition:background .15s,color .15s;text-decoration:none;font-family:inherit;text-align:start;width:100%}' +
-      '.taager-mega-sub svg{width:17px;height:17px;color:var(--color-text-muted,#999);transition:color .15s}' +
-      '.taager-mega-sub:hover{background:var(--color-primary-50,#fef7ec);color:var(--color-primary,#6D28D9)}' +
-      '.taager-mega-sub:hover svg{color:var(--color-primary,#6D28D9)}' +
-      '@media(max-width:767px){.buda-header__nav{padding:4px 0}.taager-mega-trigger{padding:8px 10px;font-size:12px}.taager-mega-trigger svg{width:16px;height:16px}.taager-mega-dropdown{left:8px!important;right:8px!important;width:auto!important;border-radius:var(--radius-sm,8px)}}' +
-      '@media(min-width:768px){.taager-mega-trigger{padding:10px 12px;font-size:12px}}' +
-      '@media(min-width:1200px){.taager-mega-trigger{padding:12px 18px;font-size:14px}.taager-mega-dropdown{min-width:240px}}';
+      '.app-header > .buda-header__nav{display:none;align-items:stretch;background:#fff;border-bottom:1px solid #eaeaea;overflow:visible;position:relative;z-index:var(--z-header,1000);width:100%;max-width:none;margin:0;padding:0 10px;box-sizing:border-box}' +
+      '@media(min-width:768px){.app-header > .buda-header__nav{display:flex}}' +
+      '.noon-catnav{display:flex;align-items:center;width:100%;max-width:1440px;margin:0 auto;position:relative;min-width:0;gap:2px}' +
+      '.noon-catnav-arrow{flex:0 0 34px;width:34px;height:34px;align-self:center;border:1px solid #e6e6e6;border-radius:999px;background:#fff;color:#555;cursor:pointer;display:none;align-items:center;justify-content:center;padding:0;transition:color .15s,border-color .15s,box-shadow .15s,background-color .15s;box-shadow:0 1px 2px rgba(0,0,0,.04)}' +
+      '@media(min-width:768px){.noon-catnav-arrow.is-visible{display:inline-flex}}' +
+      '.noon-catnav-arrow:hover{color:#6D28D9;border-color:#d8c9fb;background:#faf7ff;box-shadow:0 2px 6px rgba(109,40,217,.10)}' +
+      '.noon-catnav-arrow svg{width:18px;height:18px;display:block;pointer-events:none}' +
+      '.noon-catnav-scroll{display:flex;align-items:stretch;gap:2px;overflow-x:auto;overflow-y:hidden;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;flex:1;min-width:0;scrollbar-width:none;direction:rtl;padding:0 4px}' +
+      '.noon-catnav-scroll::-webkit-scrollbar{display:none}' +
+      '.noon-catnav-item{position:static;flex:0 0 auto;display:flex;align-items:stretch}' +
+      '.noon-catnav-link{display:inline-flex;align-items:center;gap:5px;padding:13px 12px;margin:0 2px;font-size:13px;font-weight:600;color:#374151;text-decoration:none;white-space:nowrap;border-bottom:2px solid transparent;transition:color .18s,border-color .18s;line-height:1;letter-spacing:0;position:relative}' +
+      '.noon-catnav-link:hover,.noon-catnav-link:focus-visible{color:#6D28D9;border-bottom-color:#6D28D9;outline:none}' +
+      '.noon-catnav-item.is-open .noon-catnav-link{color:#6D28D9;border-bottom-color:#6D28D9}' +
+      '.noon-catnav-caret{width:13px;height:13px;display:inline-block;flex:0 0 auto;opacity:.5;transition:transform .18s,opacity .18s;margin-top:1px}' +
+      '.noon-catnav-item.is-open .noon-catnav-caret{transform:rotate(180deg);opacity:1}' +
+      /* Mega panel */
+      '.noon-mega{position:absolute;top:calc(100% + 1px);right:0;left:0;background:#fff;border:1px solid #e8e8e8;border-top:0;border-radius:0 0 14px 14px;box-shadow:0 14px 36px rgba(15,23,42,.10);display:none;z-index:1200}' +
+      '.noon-catnav-item.is-open .noon-mega{display:block;animation:noonMegaIn .16s ease-out}' +
+      '@keyframes noonMegaIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}' +
+      '.noon-mega-inner{max-width:1440px;margin:0 auto;padding:24px 24px 28px;display:grid;grid-template-columns:minmax(0,1.9fr) minmax(220px,1fr) minmax(240px,1fr);gap:28px;align-items:start}' +
+      '.noon-mega-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 28px;min-width:0}' +
+      '.noon-mega-group{min-width:0}' +
+      '.noon-mega-title{display:block;font-size:13px;font-weight:800;color:#111827;text-decoration:none;margin-bottom:10px;line-height:1.4}' +
+      '.noon-mega-title:hover{color:#6D28D9}' +
+      '.noon-mega-links{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}' +
+      '.noon-mega-links a{font-size:12px;color:#5b6472;text-decoration:none;line-height:1.6;display:block;transition:color .15s}' +
+      '.noon-mega-links a:hover{color:#6D28D9}' +
+      '.noon-mega-media{min-width:0}' +
+      '.noon-mega-media a{display:block;border-radius:12px;overflow:hidden;background:#f6f7f9;border:1px solid #eee}' +
+      '.noon-mega-media img{width:100%;height:100%;max-height:320px;object-fit:cover;display:block;transition:transform .25s ease}' +
+      '.noon-mega-media a:hover img{transform:scale(1.02)}' +
+      '.noon-mega-brands{min-width:0}' +
+      '.noon-mega-brands-title{font-size:13px;font-weight:800;color:#111827;margin:0 0 12px}' +
+      '.noon-mega-brand-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}' +
+      '.noon-mega-brand{display:flex;align-items:center;justify-content:center;background:#fff;border:1px solid #ececec;border-radius:10px;min-height:64px;padding:10px;text-decoration:none;overflow:hidden;transition:border-color .15s,box-shadow .15s}' +
+      '.noon-mega-brand:hover{border-color:#d9d9d9;box-shadow:0 3px 10px rgba(15,23,42,.06)}' +
+      '.noon-mega-brand img{max-width:100%;max-height:42px;width:auto;height:auto;object-fit:contain;display:block}' +
+      '.noon-mega-brand span{font-size:12px;font-weight:700;color:#374151;text-align:center}' +
+      /* mobile: clean scroll strip, no mega panel */
+      '@media(max-width:767px){.buda-header__nav{padding:0 4px}.noon-catnav{gap:0}.noon-catnav-scroll{gap:0;padding:0}.noon-catnav-link{padding:11px 10px;font-size:12px;margin:0}.noon-catnav-caret{display:none}.noon-mega{display:none!important}.noon-catnav-arrow{display:none!important}}' +
+      '@media(min-width:768px) and (max-width:1199px){.noon-mega-inner{grid-template-columns:minmax(0,1.6fr) minmax(180px,.9fr);gap:20px;padding:20px}.noon-mega-brands{grid-column:1/-1}.noon-mega-brand-grid{grid-template-columns:repeat(5,minmax(0,1fr))}.noon-mega-cols{grid-template-columns:repeat(2,minmax(0,1fr))}}' +
+      '@media(min-width:1200px){.noon-catnav-link{padding:14px 14px;font-size:13.5px}}';
     document.head.appendChild(css);
   }
 
+  // Category data uses REAL slugs that match the site's category system (home/category-landing).
+  // Top-level click goes to category-landing.html?slug=<slug> for accurate category results.
   var MEGA_MENU_DATA = [
-    {name:"جمال وعناية",icon:"spa",slug:"beauty-and-care",subs:[
-      {name:"مستحضرات تجميل",icon:"face_retouching_natural",slug:"makeup"},
-      {name:"عناية بالبشرة",icon:"spa",slug:"skincare"},
-      {name:"عطور",icon:"air",slug:"perfume"},
-      {name:"عناية بالشعر",icon:"content_cut",slug:"hair-care"}]},
-    {name:"إلكترونيات",icon:"smartphone",slug:"phones",subs:[
-      {name:"موبايلات",icon:"smartphone",slug:"mobile"},
-      {name:"لابتوب",icon:"laptop",slug:"laptop"},
-      {name:"سماعات",icon:"headphones",slug:"headphones"},
-      {name:"كاميرات",icon:"camera_alt",slug:"cameras"},
-      {name:"إكسسوارات إلكترونية",icon:"cable",slug:"accessories"}]},
-    {name:"سماعات",icon:"headphones",slug:"headphones",subs:[
-      {name:"سماعات بلوتوث",icon:"bluetooth",slug:"bluetooth"},
-      {name:"سماعات سلكية",icon:"headphones",slug:"wired"},
-      {name:"سماعات رأس",icon:"headset_mic",slug:"over-ear"},
-      {name:"سبيكرات ومكبرات",icon:"speaker",slug:"speakers"}]},
-    {name:"رياضة",icon:"sports_soccer",slug:"sports",subs:[
-      {name:"أجهزة جيم",icon:"fitness_center",slug:"gym"},
-      {name:"ملابس رياضية",icon:"checkroom",slug:"activewear"},
-      {name:"مكملات غذائية",icon:"medication",slug:"supplements"},
-      {name:"أدوات رياضية",icon:"sports_tennis",slug:"gear"}]},
-    {name:"ساعات",icon:"watch",slug:"watches",subs:[
-      {name:"ساعات ذكية",icon:"smartwatch",slug:"smartwatch"},
-      {name:"ساعات رجالية",icon:"watch",slug:"mens"},
-      {name:"ساعات نسائية",icon:"watch",slug:"womens"}]},
-    {name:"منزل",icon:"home",slug:"home",subs:[
-      {name:"أدوات مطبخ",icon:"kitchen",slug:"kitchen"},
-      {name:"ديكور",icon:"palette",slug:"decor"},
-      {name:"مفروشات",icon:"bed",slug:"bedding"},
-      {name:"أجهزة منزلية",icon:"local_laundry_service",slug:"appliances"}]},
-    {name:"أطفال",icon:"child_care",slug:"baby",subs:[
-      {name:"ملابس أطفال",icon:"checkroom",slug:"kids-clothes"},
-      {name:"حفاضات",icon:"baby_changing_station",slug:"diapers"},
-      {name:"ألعاب أطفال",icon:"toys",slug:"baby-toys"},
-      {name:"مستلزمات رضع",icon:"baby_changing_station",slug:"nursery"}]},
-    {name:"أثاث",icon:"chair",slug:"furniture",subs:[
-      {name:"غرف نوم",icon:"bed",slug:"bedroom"},
-      {name:"غرف معيشة",icon:"living",slug:"living-room"},
-      {name:"مكاتب",icon:"desk",slug:"desks"},
-      {name:"إضاءة",icon:"lightbulb",slug:"lighting"}]},
-    {name:"عطور",icon:"air",slug:"perfume",subs:[
-      {name:"عطور رجالية",icon:"air",slug:"mens-fragrance"},
-      {name:"عطور نسائية",icon:"air",slug:"womens-fragrance"},
-      {name:"بخور",icon:"air_freshener",slug:"incense"},
-      {name:"دهن عود",icon:"air_freshener",slug:"oud"}]},
-    {name:"ألعاب",icon:"toys",slug:"toys",subs:[
-      {name:"ألعاب تعليمية",icon:"school",slug:"educational"},
-      {name:"ألعاب إلكترونية",icon:"videogame_asset",slug:"electronic"},
-      {name:"دمى",icon:"toys",slug:"dolls"},
-      {name:"ألعاب خارجية",icon:"sports_tennis",slug:"outdoor"}]},
-    {name:"كاميرات",icon:"camera_alt",slug:"cameras",subs:[
-      {name:"كاميرات تصوير",icon:"camera_alt",slug:"dslr"},
-      {name:"كاميرات مراقبة",icon:"videocam",slug:"security"},
-      {name:"عدسات",icon:"camera",slug:"lenses"},
-      {name:"إكسسوارات تصوير",icon:"camera",slug:"photo-accessories"}]},
-    {name:"مجوهرات",icon:"diamond",slug:"jewelry",subs:[
-      {name:"ذهب",icon:"diamond",slug:"gold"},
-      {name:"فضة",icon:"diamond",slug:"silver"},
-      {name:"إكسسوارات",icon:"watch",slug:"accessories"},
-      {name:"أحجار كريمة",icon:"diamond",slug:"gemstones"}]},
-    {name:"هدايا",icon:"card_giftcard",slug:"gifts",subs:[
-      {name:"طقم هدايا",icon:"card_giftcard",slug:"gift-sets"},
-      {name:"ورد",icon:"local_florist",slug:"flowers"},
-      {name:"مناسبات",icon:"celebration",slug:"occasions"}]},
-    {name:"جملة",icon:"inventory_2",slug:"wholesale",subs:[
-      {name:"منتجات بالجملة",icon:"inventory_2",slug:"bulk"},
-      {name:"مستلزمات تجارية",icon:"business_center",slug:"business"}]},
+    {name:"الإلكترونيات",slug:"electronics",image:"https://f.nooncdn.com/mpcms/EN0003/assets/9013ab00-3c0c-4b8e-a68a-80006daa5fb8.jpg?width=480",imageAlt:"إلكترونيات",groups:[
+      {title:"الموبايلات والاكسسوارات",href:"category-landing.html?slug=phones",links:[["كل الموبايلات","category-landing.html?slug=phones"],["ساعات ذكية","category-landing.html?slug=watches"],["سماعات","category-landing.html?slug=headphones"],["آيفون","product-listing.html?search=iphone"],["سامسونج","product-listing.html?search=samsung"],["شاومي","product-listing.html?search=xiaomi"]]},
+      {title:"أجهزة إلكترونية",href:"category-landing.html?slug=electronics",links:[["كل الإلكترونيات","category-landing.html?slug=electronics"],["كاميرات","category-landing.html?slug=cameras"],["لابتوب","product-listing.html?search=laptop"],["أجهزة منزلية","category-landing.html?slug=home"]]},
+      {title:"إكسسوارات",href:"category-landing.html?slug=electronics",links:[["سماعات رأس","category-landing.html?slug=headphones"],["ساعات ذكية","category-landing.html?slug=watches"],["كاميرات مراقبة","category-landing.html?slug=cameras"]]}
+    ],brands:[
+      {name:"Apple",img:"https://f.nooncdn.com/mpcms/EN0003/assets/67100069-6745-4f80-8dea-84e3a3798bc2.png?width=140",href:"product-listing.html?search=apple"},
+      {name:"Samsung",img:"https://f.nooncdn.com/mpcms/EN0003/assets/c84206ef-69d4-4da6-b6c3-de64a0b9b034.png?width=140",href:"product-listing.html?search=samsung"},
+      {name:"Xiaomi",img:"https://f.nooncdn.com/mpcms/EN0003/assets/3121a4dd-c59b-4d6e-9482-e1af54905ef1.png?width=140",href:"product-listing.html?search=xiaomi"},
+      {name:"Oppo",img:"https://f.nooncdn.com/mpcms/EN0003/assets/8d74895d-adb6-4d6d-9a53-0309ef429c95.png?width=140",href:"product-listing.html?search=oppo"}
+    ]},
+    {name:"موبايلات",slug:"phones",image:"https://f.nooncdn.com/mpcms/EN0003/assets/9013ab00-3c0c-4b8e-a68a-80006daa5fb8.jpg?width=480",imageAlt:"موبايلات",groups:[
+      {title:"الموبايلات",href:"category-landing.html?slug=phones",links:[["كل الموبايلات","category-landing.html?slug=phones"],["آيفون","product-listing.html?search=iphone"],["سامسونج","product-listing.html?search=samsung"],["شاومي","product-listing.html?search=xiaomi"]]},
+      {title:"الاكسسوارات",href:"category-landing.html?slug=headphones",links:[["سماعات","category-landing.html?slug=headphones"],["ساعات ذكية","category-landing.html?slug=watches"],["شواحن","product-listing.html?search=charger"],["باور بانك","product-listing.html?search=power+bank"]]}
+    ],brands:[
+      {name:"Apple",img:"https://f.nooncdn.com/mpcms/EN0003/assets/67100069-6745-4f80-8dea-84e3a3798bc2.png?width=140",href:"product-listing.html?search=apple"},
+      {name:"Samsung",img:"https://f.nooncdn.com/mpcms/EN0003/assets/c84206ef-69d4-4da6-b6c3-de64a0b9b034.png?width=140",href:"product-listing.html?search=samsung"},
+      {name:"Xiaomi",img:"https://f.nooncdn.com/mpcms/EN0003/assets/3121a4dd-c59b-4d6e-9482-e1af54905ef1.png?width=140",href:"product-listing.html?search=xiaomi"}
+    ]},
+    {name:"ملابس نسائية",slug:"women-fashion",targetSlug:"clothes",image:"https://f.nooncdn.com/mpcms/EN0003/assets/ea4f00b3-cc71-4576-ad52-5822fd6a8581.png?width=480",imageAlt:"أزياء النساء",groups:[
+      {title:"ملابس",href:"category-landing.html?slug=clothes",links:[["كل الملابس","category-landing.html?slug=clothes"],["فساتين","product-listing.html?search=فساتين"],["توبات","product-listing.html?search=توب"],["بنطلونات","product-listing.html?search=بنطلون"],["عبايات وطرح","product-listing.html?search=عباية"]]},
+      {title:"أحذية وإكسسوارات",href:"category-landing.html?slug=clothes",links:[["ساعات","category-landing.html?slug=watches"],["إكسسوارات","category-landing.html?slug=jewelry"],["شنط","product-listing.html?search=شنطة"]]},
+      {title:"الجمال",href:"category-landing.html?slug=beauty-and-care",links:[["جمال وعناية","category-landing.html?slug=beauty-and-care"],["عطور","category-landing.html?slug=perfume"]]}
+    ],brands:[
+      {name:"Defacto",img:"https://f.nooncdn.com/mpcms/EN0003/assets/696f3ff3-0dca-499a-8e1a-b09bf22e2053.png?width=140",href:"product-listing.html?search=defacto"},
+      {name:"Adidas",img:"https://f.nooncdn.com/mpcms/EN0003/assets/3706366d-09f0-46c3-b082-359d6537bb7d.png?width=140",href:"product-listing.html?search=adidas"},
+      {name:"LC Waikiki",img:"https://f.nooncdn.com/mpcms/EN0003/assets/3bcd1527-8082-47a8-8949-f9513f7bfb57.png?width=140",href:"product-listing.html?search=lc+waikiki"},
+      {name:"Trendyol",img:"https://f.nooncdn.com/mpcms/EN0003/assets/ed6b40bc-868d-4985-bc67-643e5cfac109.png?width=140",href:"product-listing.html?search=trendyol"}
+    ]},
+    {name:"ملابس رجالية",slug:"men-fashion",targetSlug:"clothes",image:"https://f.nooncdn.com/mpcms/EN0003/assets/e14b5c73-eaee-4be8-8f5d-2bb68f878ada.png?width=480",imageAlt:"أزياء الرجال",groups:[
+      {title:"ملابس",href:"category-landing.html?slug=clothes",links:[["كل الملابس","category-landing.html?slug=clothes"],["تيشرتات","product-listing.html?search=تيشرت"],["قمصان","product-listing.html?search=قميص"],["بنطلونات","product-listing.html?search=بنطلون"],["هوديز","product-listing.html?search=هودي"]]},
+      {title:"إكسسوارات",href:"category-landing.html?slug=watches",links:[["ساعات","category-landing.html?slug=watches"],["نظارات","product-listing.html?search=نظارة"],["محافظ","product-listing.html?search=محفظة"]]}
+    ],brands:[
+      {name:"Adidas",img:"https://f.nooncdn.com/mpcms/EN0003/assets/3706366d-09f0-46c3-b082-359d6537bb7d.png?width=140",href:"product-listing.html?search=adidas"},
+      {name:"Defacto",img:"https://f.nooncdn.com/mpcms/EN0003/assets/0f13bb2d-334e-48a0-ba18-cae4d6f2673c.png?width=140",href:"product-listing.html?search=defacto"},
+      {name:"American Eagle",img:"https://f.nooncdn.com/mpcms/EN0003/assets/9b694c88-7f80-460a-954c-724c487d6a53.png?width=140",href:"product-listing.html?search=american+eagle"},
+      {name:"Puma",img:"https://f.nooncdn.com/mpcms/EN0003/assets/49ace4db-4388-401f-8690-e6f044a32560.png?width=140",href:"product-listing.html?search=puma"}
+    ]},
+    {name:"الجمال والعناية",slug:"beauty-and-care",image:"https://f.nooncdn.com/mpcms/EN0003/assets/85fa8c54-54a9-409b-9e6c-483fab454689.png?width=480",imageAlt:"الجمال والعناية",groups:[
+      {title:"العناية",href:"category-landing.html?slug=beauty-and-care",links:[["كل منتجات العناية","category-landing.html?slug=beauty-and-care"],["العناية بالبشرة","product-listing.html?search=skincare"],["العناية بالشعر","product-listing.html?search=hair"],["العناية الشخصية","product-listing.html?search=care"]]},
+      {title:"مكياج وعطور",href:"category-landing.html?slug=perfume",links:[["عطور","category-landing.html?slug=perfume"],["مكياج","product-listing.html?search=makeup"],["أدوات تجميل","product-listing.html?search=beauty"]]}
+    ],brands:[
+      {name:"L'Oreal",img:"https://f.nooncdn.com/mpcms/EN0003/assets/2b77217f-1318-4f32-b0d4-57d42b55323e.png?width=140",href:"product-listing.html?search=loreal"},
+      {name:"Braun",img:"https://f.nooncdn.com/mpcms/EN0003/assets/d90ac7a3-23de-48bf-9a0e-5b32295a109d.png?width=140",href:"product-listing.html?search=braun"},
+      {name:"Philips",img:"https://f.nooncdn.com/mpcms/EN0003/assets/11169410-01b8-45fa-a27b-b001623fa487.png?width=140",href:"product-listing.html?search=philips"},
+      {name:"Kiko",img:"https://f.nooncdn.com/mpcms/EN0003/assets/5c4a4d5e-ae79-417e-bfd4-62f3bf48efdf.png?width=140",href:"product-listing.html?search=kiko"}
+    ]},
+    {name:"المنزل",slug:"home",image:"https://f.nooncdn.com/mpcms/EN0003/assets/2e9537d1-e1b2-407d-8326-2468c5a63390.png?width=480",imageAlt:"المنزل",groups:[
+      {title:"المنزل والمطبخ",href:"category-landing.html?slug=home",links:[["كل منتجات المنزل","category-landing.html?slug=home"],["المطبخ","product-listing.html?search=مطبخ"],["ديكور","product-listing.html?search=ديكور"],["تنظيم المنزل","product-listing.html?search=تنظيم"]]},
+      {title:"الأثاث والمكتب",href:"category-landing.html?slug=furniture",links:[["أثاث","category-landing.html?slug=furniture"],["مكتب","category-landing.html?slug=office"],["إضاءة","product-listing.html?search=إضاءة"]]}
+    ],brands:[
+      {name:"Philips",img:"https://f.nooncdn.com/mpcms/EN0003/assets/c5a1123a-9cca-4343-817c-09e63346a6c1.png?width=140",href:"product-listing.html?search=philips"},
+      {name:"Toshiba",img:"https://f.nooncdn.com/mpcms/EN0003/assets/70a4b8af-69e9-4194-9eb3-4bc5526eccd1.png?width=140",href:"product-listing.html?search=toshiba"},
+      {name:"Black+Decker",img:"https://f.nooncdn.com/mpcms/EN0003/assets/a4a275fe-72c9-4caa-9004-ef015bf7827d.png?width=140",href:"product-listing.html?search=black+decker"}
+    ]},
+    {name:"الأطفال والألعاب",slug:"toys",image:"https://f.nooncdn.com/mpcms/EN0003/assets/bd3f3449-4e07-4574-9184-f4e7d7a5f303.png?width=480",imageAlt:"الألعاب",groups:[
+      {title:"الألعاب",href:"category-landing.html?slug=toys",links:[["كل الألعاب","category-landing.html?slug=toys"],["ألعاب تعليمية","product-listing.html?search=ألعاب"],["ألعاب أطفال","product-listing.html?search=toy"]]},
+      {title:"مستلزمات الطفل",href:"category-landing.html?slug=baby",links:[["منتجات الأطفال","category-landing.html?slug=baby"],["عناية بالطفل","product-listing.html?search=baby"]]}
+    ],brands:[
+      {name:"Lego",img:"https://f.nooncdn.com/mpcms/EN0003/assets/9044ec34-223a-4c97-bf56-3b28a3b6a13b.png?width=140",href:"product-listing.html?search=lego"},
+      {name:"Chicco",img:"https://f.nooncdn.com/mpcms/EN0003/assets/1f3c39f3-fc11-47b1-8e18-b011212ea3f2.png?width=140",href:"product-listing.html?search=chicco"}
+    ]},
+    {name:"الرياضة",slug:"sports",image:"https://f.nooncdn.com/mpcms/EN0003/assets/c7224859-f00b-4a3f-bf96-932633e6bc26.png?width=480",imageAlt:"الرياضة",groups:[
+      {title:"الرياضة واللياقة",href:"category-landing.html?slug=sports",links:[["كل المنتجات الرياضية","category-landing.html?slug=sports"],["ملابس رياضية","product-listing.html?search=رياضي"],["أجهزة تمارين","product-listing.html?search=تمارين"],["إكسسوارات رياضية","product-listing.html?search=رياضة"]]}
+    ],brands:[
+      {name:"Adidas",img:"https://f.nooncdn.com/mpcms/EN0003/assets/df55d51b-f7c9-49ff-9126-b111e5a0078f.png?width=140",href:"product-listing.html?search=adidas"}
+    ]},
+    {name:"عطور",slug:"perfume",image:"https://f.nooncdn.com/mpcms/EN0003/assets/85fa8c54-54a9-409b-9e6c-483fab454689.png?width=480",imageAlt:"عطور",groups:[
+      {title:"العطور",href:"category-landing.html?slug=perfume",links:[["كل العطور","category-landing.html?slug=perfume"],["عطور رجالية","product-listing.html?search=عطر+رجالي"],["عطور نسائية","product-listing.html?search=عطر+نسائي"]]}
+    ],brands:[]},
+    {name:"ساعات",slug:"watches",image:"https://f.nooncdn.com/mpcms/EN0003/assets/9013ab00-3c0c-4b8e-a68a-80006daa5fb8.jpg?width=480",imageAlt:"ساعات",groups:[
+      {title:"الساعات",href:"category-landing.html?slug=watches",links:[["كل الساعات","category-landing.html?slug=watches"],["ساعات ذكية","product-listing.html?search=smart+watch"],["ساعات كلاسيك","product-listing.html?search=ساعة"]]}
+    ],brands:[]}
   ];
-
-  function megaIconSVG(name) {
-    var map = {
-      spa:'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c-4-3-8-6-8-11 0-4 8-9 8-9s8 5 8 9c0 5-4 8-8 11z"/></svg>',
-      smartphone:'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>',
-      laptop:'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0-4 2H8l-4-2m16 0 2 3H2l2-3"/></svg>',
-      headphones:'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>',
-      headset_mic:'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v3a9 9 0 0 0 18 0v-3"/><path d="M21 12v3"/><path d="M3 12v3"/><path d="M12 2a7 7 0 0 0-7 7v4"/><path d="M5 13a7 7 0 0 0 14 0"/></svg>',
-      camera_alt:'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>',
-      watch:'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="6"/><polyline points="12 10 12 12 13 13"/><path d="m16.13 7.66-.81-4.05a2 2 0 0 0-2-1.61h-2.68a2 2 0 0 0-2 1.61l-.81 4.05"/><path d="m7.88 16.34.81 4.05a2 2 0 0 0 2 1.61h2.68a2 2 0 0 0 2-1.61l.81-4.05"/></svg>',
-      smartwatch:'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v13"/><path d="M9 18a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2"/><path d="M5 11h14"/></svg>',
-      home:'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>',
-      sports_soccer:'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m6.5 7.5 5.5 3.5 5.5-3.5"/><path d="M12 11v10"/><path d="m6.5 16.5 5.5-3.5 5.5 3.5"/></svg>',
-      fitness_center:'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5 17.5 17.5"/><path d="m6.5 17.5 11-11"/><path d="M2 8l2-2 4 4-2 2z"/><path d="M2 16l2 2 4-4-2-2z"/><path d="M20 8l-2-2-4 4 2 2z"/><path d="M20 16l-2 2-4-4 2-2z"/></svg>',
-      child_care:'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 12a4 4 0 0 0 8 0"/><path d="M9 10h.01"/><path d="M15 10h.01"/></svg>',
-      chair:'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 16H7v-2a4 4 0 0 1 4-4h2a4 4 0 0 1 4 4v2z"/><path d="M7 21V4a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v17"/></svg>',
-      air:'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>',
-      toys:'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="12" r="2"/><line x1="2" y1="6" x2="12" y2="2"/><line x1="22" y1="6" x2="12" y2="2"/></svg>',
-      diamond:'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.7 10.3a1 1 0 0 1 0-1.4l2.5-2.5a1 1 0 0 1 1.4 0l9.4 9.4a1 1 0 0 1 0 1.4l-2.5 2.5a1 1 0 0 1-1.4 0z"/><path d="m21 3-4 4"/><path d="M12 12 8 8"/></svg>',
-      card_giftcard:'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="8" width="20" height="12" rx="2"/><path d="M12 8v8"/><path d="M6 12h12"/><path d="M7 8V5a2 2 0 0 1 2-2h1a2 2 0 0 1 2 2v3"/></svg>',
-      inventory_2:'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8"/><path d="M3 8h18"/><path d="M7 4h10"/><path d="M7 4a2 2 0 0 0-2 2"/><path d="M17 4a2 2 0 0 1 2 2"/></svg>',
-      face_retouching_natural:'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/><path d="M12 2a3 3 0 0 1 3 3v1"/><path d="M9 8V6a3 3 0 0 1 3-3"/></svg>',
-      content_cut:'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>',
-      bluetooth:'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 7 18 13 12 17 12 1 18 5 6 11"/><line x1="12" y1="17" x2="12" y2="23"/><line x1="8" y1="21" x2="16" y2="21"/></svg>',
-      speaker:'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"/><circle cx="12" cy="14" r="4"/><line x1="12" y1="6" x2="12.01" y2="6"/></svg>',
-      checkroom:'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 9H3l3 4h12l3-4z"/><path d="M6 13v5h4"/><path d="M14 13v5h4"/></svg>',
-      medication:'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 5h3"/><path d="M12 3v4"/><rect x="4" y="8" width="16" height="13" rx="2"/><path d="M8 14h8"/><path d="M12 10v8"/></svg>',
-      kitchen:'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v6"/><path d="M18 2v6"/><path d="M3 8h18"/><path d="M4 8v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/></svg>',
-      palette:'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="12.5" r="2.5"/><circle cx="8.5" cy="10.5" r="2.5"/><path d="M3 12a9 9 0 1 0 9-9 9 9 0 0 0-9 9z"/></svg>',
-      bed:'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16"/><path d="M22 4v16"/><path d="M2 12h20"/><path d="M4 8h4"/><path d="M16 8h4"/></svg>',
-      local_laundry_service:'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 8h6"/><path d="M12 12v4"/><path d="M8 14a4 4 0 1 0 8 0"/></svg>',
-      baby_changing_station:'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7h8"/><path d="M12 3v4"/><rect x="3" y="11" width="18" height="10" rx="2"/></svg>',
-      school:'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>',
-      videogame_asset:'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 12h4"/><path d="M8 10v4"/><circle cx="15" cy="12" r="1"/><circle cx="18" cy="12" r="1"/></svg>',
-      videocam:'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>',
-      camera:'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>',
-      lightbulb:'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/></svg>',
-      air_freshener:'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14"/><path d="M5 16h14"/><path d="M5 12h14"/><path d="M10 4v4"/><path d="M14 4v4"/></svg>',
-      local_florist:'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v4"/><path d="M12 18v4"/><path d="m4.93 4.93 2.83 2.83"/><path d="m16.24 16.24 2.83 2.83"/><path d="M2 12h4"/><path d="M18 12h4"/><path d="m4.93 19.07 2.83-2.83"/><path d="m16.24 7.76 2.83-2.83"/></svg>',
-      celebration:'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 13.5 9.5"/></svg>',
-      business_center:'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>',
-      cable:'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z"/><path d="M8 7v10"/><path d="M16 7v10"/></svg>',
-      desk:'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="14" width="20" height="4" rx="1"/><path d="M4 14V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8"/><line x1="8" y1="18" x2="8" y2="22"/><line x1="16" y1="18" x2="16" y2="22"/><line x1="12" y1="14" x2="12" y2="18"/></svg>',
-      living:'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16"/><path d="M4 16h16"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg>',
-    };
-    return map[name] || '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
-  }
 
   function renderMegaMenu(bar) {
     if (window._megaMenuRendered) return;
     window._megaMenuRendered = true;
 
-    var scrollWrap = document.createElement("div");
-    scrollWrap.className = "taager-mega-scroll";
+    var wrap = document.createElement("div");
+    wrap.className = "noon-catnav";
 
-    MEGA_MENU_DATA.forEach(function (item) {
-      var itemDiv = document.createElement("div");
-      itemDiv.className = "taager-mega-item";
+    var scroll = document.createElement("div");
+    scroll.className = "noon-catnav-scroll";
 
-      // Use <a> for navigation on non-products pages; main.js overrides on products.html
-      var trigger = document.createElement("a");
-      trigger.className = "taager-mega-trigger";
-      trigger.href = "products.html?category=" + item.slug;
-      trigger.innerHTML = megaIconSVG(item.icon) + '<span>' + item.name + '</span>';
-      itemDiv.appendChild(trigger);
+    var chevron = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="%P%"></polyline></svg>';
+    var prev = document.createElement("button");
+    prev.type = "button";
+    prev.className = "noon-catnav-arrow noon-catnav-arrow--prev";
+    prev.setAttribute("aria-label", "السابق");
+    prev.innerHTML = chevron.replace('%P%','9 18 15 12 9 6');
+    var next = document.createElement("button");
+    next.type = "button";
+    next.className = "noon-catnav-arrow noon-catnav-arrow--next";
+    next.setAttribute("aria-label", "التالي");
+    next.innerHTML = chevron.replace('%P%','15 18 9 12 15 6');
 
-      var dropdown = document.createElement("div");
-      dropdown.className = "taager-mega-dropdown";
-
-      item.subs.forEach(function (sub) {
-        var btn = document.createElement("a");
-        btn.className = "taager-mega-sub";
-        btn.href = "products.html?category=" + item.slug + "&sub=" + sub.slug;
-        btn.innerHTML = megaIconSVG(sub.icon) + '<span>' + sub.name + '</span>';
-        dropdown.appendChild(btn);
-      });
-
-      itemDiv.appendChild(dropdown);
-      scrollWrap.appendChild(itemDiv);
-
-      // Desktop hover
-      trigger.addEventListener("mouseenter", function () {
-        if (window.innerWidth >= 768) {
-          closeAllMega();
-          itemDiv.classList.add("is-open");
-          positionDropdown(itemDiv);
-        }
-      });
-
-      dropdown.addEventListener("mouseenter", function () {
-        if (window.innerWidth >= 768) {
-          itemDiv.classList.add("is-open");
-        }
-      });
-    });
-
-    bar.innerHTML = "";
-    bar.appendChild(scrollWrap);
-
-    bar.addEventListener("mouseleave", function (e) {
-      if (window.innerWidth >= 768) {
-        var related = e.relatedTarget;
-        if (related && bar.contains(related)) return;
-        closeAllMega();
-      }
-    });
-  }
-
-  function closeAllMega() {
-    document.querySelectorAll(".taager-mega-item.is-open").forEach(function (el) { el.classList.remove("is-open"); });
-  }
-
-  function positionDropdown(item) {
-    var dropdown = item.querySelector(".taager-mega-dropdown");
-    var trigger = item.querySelector(".taager-mega-trigger");
-    if (!dropdown || !trigger) return;
-    var rect = trigger.getBoundingClientRect();
-    var isMobile = window.innerWidth < 768;
-    if (isMobile) {
-      dropdown.style.top = Math.min(rect.bottom + 4, window.innerHeight - 20) + "px";
-      dropdown.style.left = "8px";
-      dropdown.style.right = "8px";
-      dropdown.style.width = "auto";
-    } else {
-      var ddWidth = Math.max(220, Math.min(320, dropdown.offsetWidth || 220));
-      var leftPos = rect.right - ddWidth;
-      if (leftPos < 8) leftPos = 8;
-      if (leftPos + ddWidth > window.innerWidth - 8) {
-        leftPos = window.innerWidth - ddWidth - 8;
-      }
-      dropdown.style.top = (rect.bottom + 4) + "px";
-      dropdown.style.left = leftPos + "px";
-      dropdown.style.width = ddWidth + "px";
-      dropdown.style.right = "auto";
+    function isRTL(){ return getComputedStyle(scroll).direction === 'rtl'; }
+    function updateArrows(){
+      var max = Math.max(0, scroll.scrollWidth - scroll.clientWidth);
+      var pos = isRTL() ? Math.abs(scroll.scrollLeft) : scroll.scrollLeft;
+      prev.classList.toggle('is-visible', max > 2 && pos > 2);
+      next.classList.toggle('is-visible', max > 2 && pos < max - 2);
     }
+    function scrollByDir(dir){
+      var delta = 320 * dir * (isRTL() ? -1 : 1);
+      if (scroll.scrollBy) scroll.scrollBy({left: delta, behavior:'smooth'}); else scroll.scrollLeft += delta;
+    }
+    prev.addEventListener('click', function(){ scrollByDir(-1); });
+    next.addEventListener('click', function(){ scrollByDir(1); });
+    scroll.addEventListener('scroll', updateArrows, {passive:true});
+    window.addEventListener('resize', updateArrows);
+
+    MEGA_MENU_DATA.forEach(function(item){
+      var realSlug = item.targetSlug || item.slug;
+      var li = document.createElement('div');
+      li.className = 'noon-catnav-item';
+
+      var a = document.createElement('a');
+      a.className = 'noon-catnav-link';
+      // Accurate category navigation: go to category landing by real slug
+      a.href = 'category-landing.html?slug=' + encodeURIComponent(realSlug);
+      a.setAttribute('data-cat-slug', realSlug);
+      a.innerHTML = '<span>' + item.name + '</span>' + (item.groups && item.groups.length ? '<svg class="noon-catnav-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>' : '');
+      li.appendChild(a);
+
+      if (item.groups && item.groups.length) {
+        var mega = document.createElement('div');
+        mega.className = 'noon-mega';
+        var inner = document.createElement('div');
+        inner.className = 'noon-mega-inner';
+
+        // columns
+        var cols = document.createElement('div');
+        cols.className = 'noon-mega-cols';
+        item.groups.forEach(function(g){
+          var gEl = document.createElement('div');
+          gEl.className = 'noon-mega-group';
+          var title = document.createElement('a');
+          title.className = 'noon-mega-title';
+          title.href = g.href || ('category-landing.html?slug=' + encodeURIComponent(realSlug));
+          title.textContent = g.title;
+          gEl.appendChild(title);
+          var ul = document.createElement('ul');
+          ul.className = 'noon-mega-links';
+          (g.links || []).forEach(function(pair){
+            var li2 = document.createElement('li');
+            var link = document.createElement('a');
+            link.href = pair[1];
+            link.textContent = pair[0];
+            li2.appendChild(link);
+            ul.appendChild(li2);
+          });
+          gEl.appendChild(ul);
+          cols.appendChild(gEl);
+        });
+        inner.appendChild(cols);
+
+        // image
+        var media = document.createElement('div');
+        media.className = 'noon-mega-media';
+        if (item.image) {
+          var mediaA = document.createElement('a');
+          mediaA.href = 'category-landing.html?slug=' + encodeURIComponent(realSlug);
+          var img = document.createElement('img');
+          img.src = item.image;
+          img.alt = item.imageAlt || item.name;
+          img.loading = 'lazy';
+          mediaA.appendChild(img);
+          media.appendChild(mediaA);
+        }
+        inner.appendChild(media);
+
+        // brands
+        var brandsWrap = document.createElement('div');
+        brandsWrap.className = 'noon-mega-brands';
+        var bt = document.createElement('p');
+        bt.className = 'noon-mega-brands-title';
+        bt.textContent = 'أفضل الماركات';
+        brandsWrap.appendChild(bt);
+        var bgrid = document.createElement('div');
+        bgrid.className = 'noon-mega-brand-grid';
+        (item.brands || []).slice(0,6).forEach(function(b){
+          var ba = document.createElement('a');
+          ba.className = 'noon-mega-brand';
+          ba.href = b.href || '#';
+          if (b.img) {
+            var bimg = document.createElement('img');
+            bimg.src = b.img;
+            bimg.alt = b.name || '';
+            bimg.loading = 'lazy';
+            ba.appendChild(bimg);
+          } else {
+            var bsp = document.createElement('span');
+            bsp.textContent = b.name || '';
+            ba.appendChild(bsp);
+          }
+          bgrid.appendChild(ba);
+        });
+        if ((item.brands||[]).length === 0) {
+          brandsWrap.style.display = 'none';
+        }
+        brandsWrap.appendChild(bgrid);
+        inner.appendChild(brandsWrap);
+
+        mega.appendChild(inner);
+        li.appendChild(mega);
+
+        var openTimer = null, closeTimer = null;
+        function open(){ clearTimeout(closeTimer); closeTimer=null; closeAllMega(li); li.classList.add('is-open'); }
+        function scheduleClose(){ clearTimeout(openTimer); openTimer=null; clearTimeout(closeTimer); closeTimer=setTimeout(function(){ li.classList.remove('is-open'); }, 180); }
+        li.addEventListener('mouseenter', function(){ if (window.innerWidth >= 768) { clearTimeout(closeTimer); openTimer=setTimeout(open, 80); } });
+        li.addEventListener('mouseleave', function(){ if (window.innerWidth >= 768) { scheduleClose(); } });
+        a.addEventListener('focus', function(){ if (window.innerWidth >= 768) open(); });
+        li.addEventListener('keydown', function(ev){ if (ev.key === 'Escape') { li.classList.remove('is-open'); a.focus(); } });
+      }
+
+      scroll.appendChild(li);
+    });
+
+    wrap.appendChild(prev);
+    wrap.appendChild(scroll);
+    wrap.appendChild(next);
+    bar.innerHTML = '';
+    bar.appendChild(wrap);
+    updateArrows();
+    requestAnimationFrame(updateArrows);
   }
 
-  // Close mega menu on outside click
-  document.addEventListener("click", function (e) {
-    var bar = document.getElementById("budaHeaderNav");
+  function closeAllMega(except) {
+    document.querySelectorAll('.noon-catnav-item.is-open').forEach(function(el){ if (el !== except) el.classList.remove('is-open'); });
+  }
+
+  document.addEventListener('click', function(e){
+    var bar = document.getElementById('budaHeaderNav');
     if (bar && !bar.contains(e.target)) closeAllMega();
   });
-
-  // Reposition on scroll
-  function repositionMega() {
-    var active = document.querySelector(".taager-mega-item.is-open");
-    if (active) positionDropdown(active);
-  }
-  document.addEventListener("scroll", repositionMega, true);
-  window.addEventListener("resize", function () { closeAllMega(); });
+  window.addEventListener('resize', function(){ closeAllMega(); });
+  document.addEventListener('scroll', function(){ /* keep open; panel is absolute */ }, true);
 
   // Header scroll behavior - hide on scroll down, show on scroll up
   var lastScrollY = window.scrollY;
   var header = document.querySelector('.buda-header');
-  var headerScrollThreshold = 10; // minimum scroll before hiding
+  var headerScrollThreshold = 10;
 
   window.addEventListener('scroll', function () {
     if (!header) return;
     var currentScrollY = window.scrollY;
-    
     if (currentScrollY < headerScrollThreshold) {
       header.classList.remove('buda-header--scrolled-down');
       header.classList.add('buda-header--scrolled-up');
       return;
     }
-
     if (currentScrollY > lastScrollY && currentScrollY > headerScrollThreshold) {
-      // Scrolling down - hide header
       header.classList.add('buda-header--scrolled-down');
       header.classList.remove('buda-header--scrolled-up');
     } else if (currentScrollY < lastScrollY) {
-      // Scrolling up - show header
       header.classList.remove('buda-header--scrolled-down');
       header.classList.add('buda-header--scrolled-up');
     }
     lastScrollY = currentScrollY;
   }, { passive: true });
-  
+
   // Init mega menu on DOM ready
   ensureMegaMenuCSS();
   var megaBar = document.getElementById("budaHeaderNav");

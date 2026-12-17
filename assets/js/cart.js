@@ -26,6 +26,22 @@ function getCartCodFee() {
   return isCartSaudi() ? 5 : 12;
 }
 const COUPON_STORAGE_KEY = "boda_active_coupon";
+var _serverOnlyCoupon = null;
+function isCartServerOnly() {
+  return window.__BUDA_EMPTY_CART_SERVER_ONLY__ === true;
+}
+
+function refreshServerOnlyNotice() {
+  if (!isCartServerOnly()) return;
+  var message = window.__BUDA_CART_SERVER_ERROR__ || window.__BUDA_CART_PRODUCTS_ERROR__ || "";
+  ["cart-server-banner", "cart-server-error"].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = message;
+    el.classList.toggle("hidden", !message);
+  });
+}
+
 const DELIVERY_START_OFFSET_DAYS = 2;
 const DELIVERY_END_OFFSET_DAYS = 5;
 const ARABIC_DAY_MONTH_FORMATTER = new Intl.DateTimeFormat("ar-EG", {
@@ -157,38 +173,42 @@ function normalizeCouponCode(value) {
     .toLowerCase();
 }
 
+function normalizeActiveCoupon(source) {
+  const code = normalizeCouponCode(source?.code);
+  const rate = Number(source?.rate);
+  if (!code || !(rate > 0)) return null;
+  return { code, rate, minimum_amount: Number(source?.minimum_amount) || 0 };
+}
+
 function getActiveCoupon() {
+  if (isCartServerOnly()) return _serverOnlyCoupon;
   try {
     const raw = localStorage.getItem(COUPON_STORAGE_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    const code = normalizeCouponCode(parsed?.code);
-    const rate = Number(parsed?.rate);
-    if (!code || !(rate > 0)) return null;
-    return { code, rate, minimum_amount: Number(parsed?.minimum_amount) || 0 };
+    return normalizeActiveCoupon(JSON.parse(raw));
   } catch {
     return null;
   }
 }
 
 function setActiveCoupon(coupon) {
-  const code = normalizeCouponCode(coupon?.code);
-  const rate = Number(coupon?.rate);
-  if (!code || !(rate > 0)) {
+  const normalized = normalizeActiveCoupon(coupon);
+  if (isCartServerOnly()) {
+    _serverOnlyCoupon = normalized;
+    return;
+  }
+  if (!normalized) {
     localStorage.removeItem(COUPON_STORAGE_KEY);
     return;
   }
-  localStorage.setItem(
-    COUPON_STORAGE_KEY,
-    JSON.stringify({
-      code,
-      rate,
-      minimum_amount: Number(coupon?.minimum_amount) || 0,
-    })
-  );
+  localStorage.setItem(COUPON_STORAGE_KEY, JSON.stringify(normalized));
 }
 
 function clearActiveCoupon() {
+  if (isCartServerOnly()) {
+    _serverOnlyCoupon = null;
+    return;
+  }
   localStorage.removeItem(COUPON_STORAGE_KEY);
 }
 
@@ -902,6 +922,7 @@ function bindCouponEvents() {
 }
 
 function getSearchHistoryTerms() {
+  if (isCartServerOnly()) return [];
   try {
     const parsed = JSON.parse(localStorage.getItem("searchHistory") || "[]");
     if (!Array.isArray(parsed)) return [];
@@ -1040,12 +1061,14 @@ async function annotateSuggestionProductsWithSupabaseRatings(products, client) {
 
   try {
     let ratingMap = {};
-    try {
-      const cached = JSON.parse(localStorage.getItem("boda_ratings_cache") || "{}");
-      if (cached && cached.data && cached.at && Date.now() - Number(cached.at) < 86400000) {
-        ratingMap = cached.data;
-      }
-    } catch (e) {}
+    if (!isCartServerOnly()) {
+      try {
+        const cached = JSON.parse(localStorage.getItem("boda_ratings_cache") || "{}");
+        if (cached && cached.data && cached.at && Date.now() - Number(cached.at) < 86400000) {
+          ratingMap = cached.data;
+        }
+      } catch (e) {}
+    }
     const seenIds = {};
     const missingIds = [];
     for (const id of ids) {
@@ -1108,25 +1131,27 @@ async function annotateSuggestionProductsWithSupabaseRatings(products, client) {
         }
       }
 
-      try {
-        const prev = {};
+      if (!isCartServerOnly()) {
         try {
-          const stored = JSON.parse(localStorage.getItem("boda_ratings_cache") || "{}");
-          if (stored && stored.data) {
-            Object.keys(stored.data).forEach((k) => {
-              if (ratingMap[k]) return;
-              prev[k] = stored.data[k];
-            });
-          }
+          const prev = {};
+          try {
+            const stored = JSON.parse(localStorage.getItem("boda_ratings_cache") || "{}");
+            if (stored && stored.data) {
+              Object.keys(stored.data).forEach((k) => {
+                if (ratingMap[k]) return;
+                prev[k] = stored.data[k];
+              });
+            }
+          } catch (e2) {}
+          const merged = {};
+          Object.keys(ratingMap).forEach((k) => { merged[k] = ratingMap[k]; });
+          Object.keys(prev).forEach((k) => { if (!merged[k]) merged[k] = prev[k]; });
+          localStorage.setItem(
+            "boda_ratings_cache",
+            JSON.stringify({ at: Date.now(), data: merged })
+          );
         } catch (e2) {}
-        const merged = {};
-        Object.keys(ratingMap).forEach((k) => { merged[k] = ratingMap[k]; });
-        Object.keys(prev).forEach((k) => { if (!merged[k]) merged[k] = prev[k]; });
-        localStorage.setItem(
-          "boda_ratings_cache",
-          JSON.stringify({ at: Date.now(), data: merged })
-        );
-      } catch (e2) {}
+      }
     }
 
     return products.map((product) => {
@@ -1469,11 +1494,17 @@ function attachSuggestionsEvents(container, products) {
 
 async function fetchSliderProducts(count) {
   var client = getProductsClient();
-  if (!client) return [];
+  if (!client) {
+    if (isCartServerOnly()) {
+      window.__BUDA_CART_PRODUCTS_ERROR__ = "تعذّر تحميل المنتجات من السيرفر. حاول مرة تانية.";
+      refreshServerOnlyNotice();
+    }
+    return [];
+  }
 
   var CACHE_TTL = 10 * 60 * 1000;
   var nowMs = Date.now();
-  if (cartSliderCache._loadedAt && nowMs - cartSliderCache._loadedAt < CACHE_TTL) {
+  if (!isCartServerOnly() && cartSliderCache._loadedAt && nowMs - cartSliderCache._loadedAt < CACHE_TTL) {
     var cachedAll = [].concat(cartSliderCache.offers || [], cartSliderCache.topSelling || [], cartSliderCache.recommended || [])
       .filter(Boolean);
     var uniqueCached = [];
@@ -1495,10 +1526,29 @@ async function fetchSliderProducts(count) {
         .select("*")
         .order("created_at", { ascending: false })
         .limit(count * 2);
-      if (raw.error || !Array.isArray(raw.data) || !raw.data.length) return [];
+      if (raw.error || !Array.isArray(raw.data)) {
+        if (isCartServerOnly()) {
+          window.__BUDA_CART_PRODUCTS_ERROR__ = "تعذّر تحميل المنتجات من السيرفر. حاول مرة تانية.";
+          refreshServerOnlyNotice();
+        }
+        return [];
+      }
+      if (!raw.data.length) {
+        if (isCartServerOnly()) {
+          window.__BUDA_CART_PRODUCTS_ERROR__ = "";
+          refreshServerOnlyNotice();
+        }
+        return [];
+      }
       data = raw.data;
     }
-    if (!Array.isArray(data) || !data.length) return [];
+    if (!Array.isArray(data) || !data.length) {
+      if (isCartServerOnly()) {
+        window.__BUDA_CART_PRODUCTS_ERROR__ = "";
+        refreshServerOnlyNotice();
+      }
+      return [];
+    }
     var normalized = data.map(normalizeSuggestionProduct).filter(Boolean);
     var rated = await annotateSuggestionProductsWithSupabaseRatings(normalized, client);
     cartSliderCache._loadedAt = Date.now();
@@ -1523,8 +1573,18 @@ async function fetchSliderProducts(count) {
         }
       } catch (_a) {}
     }
+    if (isCartServerOnly()) {
+      window.__BUDA_CART_PRODUCTS_ERROR__ = "";
+      refreshServerOnlyNotice();
+    }
     return rated;
-  } catch (_b) { return []; }
+  } catch (_b) {
+    if (isCartServerOnly()) {
+      window.__BUDA_CART_PRODUCTS_ERROR__ = "تعذّر تحميل المنتجات من السيرفر. حاول مرة تانية.";
+      refreshServerOnlyNotice();
+    }
+    return [];
+  }
 }
 
 function pickProducts(products, count, sortFn) {
@@ -1545,7 +1605,7 @@ function renderSingleSlider(containerId, products) {
 
 function refreshSliderCache(force) {
   var now = Date.now();
-  if (!force && cartSliderCache.expiresAt > now) return;
+  if (!force && !isCartServerOnly() && cartSliderCache.expiresAt > now) return;
   cartSliderCache.expiresAt = now + CART_SLIDER_CACHE_TTL_MS;
   fetchSliderProducts(EMPTY_SLIDER_COUNT).then(function (all) {
     if (!all.length) return;
@@ -1568,7 +1628,8 @@ function refreshSliderCache(force) {
     if (window.BudaStore) {
       var cart = window.BudaStore.getCart();
       if (!Array.isArray(cart) || !cart.length) {
-        showHideEmptySections(false);
+        if (isCartServerOnly()) renderEmptyCartSlider();
+        else showHideEmptySections(false);
       } else {
         renderOffersSlider();
         renderRecommendedSlider();
@@ -1655,6 +1716,12 @@ function showHideCoupon(show) {
 
 function renderCart() {
   if (!window.BudaStore) return;
+  refreshServerOnlyNotice();
+
+  if (isCartServerOnly() && typeof window.BudaStore.isCartLoaded === "function" && !window.BudaStore.isCartLoaded()) {
+    showCartSkeleton();
+    return;
+  }
 
   var rawCart = window.BudaStore.getCart();
   var cart = Array.isArray(rawCart) ? rawCart : [];
@@ -1681,7 +1748,8 @@ function renderCart() {
     showSummary(false);
     showSkeleton(false);
     setCheckoutDetailsOpen(false);
-    showHideEmptySections(false);
+    if (isCartServerOnly()) renderEmptyCartSlider();
+    else showHideEmptySections(false);
     showHideWithItemsSections(false);
     showHideCoupon(false);
     window.BudaStore.updateCartCount();
@@ -1879,6 +1947,7 @@ function bindCartPageActions() {
 }
 
 document.addEventListener("DOMContentLoaded", function () {
+  refreshServerOnlyNotice();
   bindCheckoutDetailsEvents();
   bindCartPageActions();
   bindCouponEvents();
@@ -1902,6 +1971,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 // Re-render cart when loaded from Supabase
 document.addEventListener("boda:cart-loaded", function () {
+  refreshServerOnlyNotice();
   renderCart();
   refreshSliderCache(true);
 });

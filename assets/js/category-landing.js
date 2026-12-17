@@ -69,27 +69,60 @@ function clGetAllProducts() {
       }
     }
   }
-  // Previously every store product was stamped available_countries=["EG","SA"]
-  // when untagged, which published the whole catalog in both markets. Filter
-  // against the real country tags instead.
-  if (window.TaagerIntegration && typeof window.TaagerIntegration.filterByCountry === "function") {
+  // Filter by real country tags. Keep products with NO country metadata
+  // (manual/catalog items) so categories don't appear empty.
+  if (window.TaagerIntegration && typeof window.TaagerIntegration.matchesCountry === "function") {
+    merged = merged.filter(function (p) {
+      var hasCountryMeta = !!(p && (p.country || p.country_code || (Array.isArray(p.available_countries) && p.available_countries.length)));
+      if (!hasCountryMeta) return true;
+      return window.TaagerIntegration.matchesCountry(p, country);
+    });
+  } else if (window.TaagerIntegration && typeof window.TaagerIntegration.filterByCountry === "function") {
     merged = window.TaagerIntegration.filterByCountry(merged, country);
   }
   return merged;
 }
 
 var CL_NAME_KEYWORDS = {
-  "smart-watches": ["ساع", "watch", "wearable", "smart band", "smart watch", "ساعة", "سوار"],
-  "headphones": ["سماع", "headphone", "earphone", "ear bud", "earbud", "audio", "سماعة", "سمّاعة", "بلوتوث", "مكبر"],
-  "shoes": ["حذاء", "أحذية", "احذية", "shoe", "sneaker", "footwear", "جزمة", "boot"],
-  "clothes": ["ملابس", "clothing", "apparel", "تيشيرت", "t-shirt", "shirt", "قميص", "بنطلون", "pants", "جينز", "jeans", "فستان", "dress", "موضة", "fashion"],
+  "smart-watches": ["ساعة", "watch", "wearable", "smart band", "smart watch", "ساعات"],
+  "watches": ["ساعة", "watch", "smart watch", "ساعات"],
+  "headphones": ["سماعة", "headphone", "earphone", "earbud", "audio", "سماعات", "ايربود", "airpod"],
+  "shoes": ["حذاء", "جزمة", "shoe", "sneaker", "footwear", "شوز", "boot"],
+  "clothes": ["ملابس", "clothing", "apparel", "تيشيرت", "t-shirt", "shirt", "قميص", "بنطلون", "pants", "جينز", "jeans", "فستان", "dress", "fashion", "هودي", "جاكيت", "عباية"],
+  "electronics": ["الكترون", "electronics", "electronic", "جهاز", "أجهزة", "laptop", "لابتوب", "تلفزيون", "tv", "شاشة", "كمبيوتر", "تابلت", "tablet"],
+  "phones": ["موبايل", "هاتف", "phone", "mobile", "iphone", "samsung", "xiaomi", "oppo", "realme", "شاومي", "سامسونج", "ايفون", "جوال"],
+  "beauty-and-care": ["جمال", "عناية", "beauty", "care", "skin", "makeup", "مكياج", "كريم", "سيروم", "شعر"],
+  "perfume": ["عطر", "perfume", "fragrance", "عطور", "برفان"],
+  "sports": ["رياض", "sport", "fitness", "gym", "تمرين", "رياضي"],
+  "home": ["منزل", "مطبخ", "home", "kitchen", "بيت", "ديكور", "أثاث", "furniture"],
+  "toys": ["لعبة", "ألعاب", "toy", "toys", "kids play"],
+  "baby": ["طفل", "أطفال", "baby", "kids", "رضاعة", "حفاض"],
+  "furniture": ["أثاث", "furniture", "كنبة", "كرسي", "طاولة", "سرير"],
+  "office": ["مكتب", "office", "stationery", "قرطاسية"],
+  "cameras": ["كاميرا", "camera", "تصوير", "lens"],
+  "jewelry": ["مجوهر", "ذهب", "فضة", "jewelry", "accessory", "اكسسوار", "إكسسوار", "خاتم", "سلسلة"],
+  "gifts": ["هدية", "هدايا", "gift", "gifts"]
 };
 
 var CL_CAT_KEYWORDS = {
-  "smart-watches": ["ساعات", "watch", "wearable", "smart band", "smart watch", "إلكترونيات", "الكترونيات", "electronics", "تقنية", "tech"],
-  "headphones": ["سماعات", "headphone", "earphone", "audio", "إلكترونيات", "الكترونيات", "electronics", "تقنية", "tech"],
-  "shoes": ["أحذية", "احذية", "shoes", "shoe", "footwear", "حذاء", "sneaker", "boot", "جزمة"],
-  "clothes": ["ملابس", "clothes", "clothing", "fashion", "apparel", "أزياء", "موضة", "لباس", "تيشيرت", "قميص", "بنطلون", "جينز"],
+  "smart-watches": ["ساعات", "watch", "wearable", "smart band", "smart watch", "الكترون", "electronics", "tech"],
+  "watches": ["ساعات", "watch", "smart watch", "wearable", "الكترون", "electronics"],
+  "headphones": ["سماعات", "headphone", "earphone", "audio", "الكترون", "electronics", "tech"],
+  "shoes": ["أحذية", "احذية", "shoes", "shoe", "footwear", "سنيكر", "sneaker", "boot"],
+  "clothes": ["ملابس", "clothes", "clothing", "fashion", "apparel", "أزياء", "ازياء", "رجالي", "حريمي", "نسائي"],
+  "electronics": ["الكترون", "electronics", "electronic", "أجهزة", "اجهزة", "موبايل", "لابتوب", "tech"],
+  "phones": ["موبايل", "موبايلات", "phone", "phones", "mobile", "الكترون", "electronics"],
+  "beauty-and-care": ["جمال", "عناية", "beauty", "care", "مكياج", "بشرة", "شعر"],
+  "perfume": ["عطور", "عطر", "perfume", "fragrance", "جمال", "beauty"],
+  "sports": ["رياضة", "رياض", "sports", "sport", "fitness"],
+  "home": ["منزل", "المنزل", "مطبخ", "home", "kitchen", "بيت", "ديكور"],
+  "toys": ["ألعاب", "العاب", "لعب", "toys", "toy"],
+  "baby": ["أطفال", "اطفال", "طفل", "baby", "kids"],
+  "furniture": ["أثاث", "اثاث", "furniture", "منزل", "home"],
+  "office": ["مكتب", "office", "قرطاسية", "stationery"],
+  "cameras": ["كاميرا", "كاميرات", "camera", "cameras", "الكترون", "electronics"],
+  "jewelry": ["مجوهرات", "اكسسوار", "إكسسوار", "jewelry", "accessories"],
+  "gifts": ["هدايا", "هدية", "gifts", "gift"]
 };
 
 function clGetKeywordsForSlug(slug) {
@@ -549,13 +582,38 @@ CL.init = async function () {
       clLoadCategory(),
       new Promise(function (_, rej) { setTimeout(function () { rej("timeout"); }, 4000); })
     ]);
-    if (!CL.category) throw "not found";
+    if (!CL.category) {
+      // Fallback: no Supabase category row for this country/slug.
+      // Still render a usable category page from local/cached products by slug.
+      var nameMap = {
+        "electronics":"الإلكترونيات","phones":"الموبايلات","clothes":"ملابس وأزياء",
+        "beauty-and-care":"الجمال والعناية","perfume":"عطور","sports":"الرياضة",
+        "home":"المنزل والمطبخ","watches":"ساعات","headphones":"سماعات",
+        "toys":"الألعاب","baby":"الأطفال","furniture":"الأثاث","office":"مستلزمات المكتب",
+        "cameras":"كاميرات","jewelry":"الإكسسوارات والمجوهرات","gifts":"هدايا"
+      };
+      CL.category = { id: null, slug: slug, name: nameMap[slug] || slug.replace(/[-_]+/g, " ") };
+      console.warn("[CL] no Supabase category row, using fallback for slug:", slug);
+    } else {
+      console.log("[CL] category loaded from Supabase:", CL.category.name);
+    }
     loadOk = true;
-    console.log("[CL] category loaded from Supabase:", CL.category.name);
   } catch (e) {
     console.warn("[CL] category load failed, reason:", e);
-    clRenderEmptyState();
-    return;
+    var nameMap2 = {
+      "electronics":"الإلكترونيات","phones":"الموبايلات","clothes":"ملابس وأزياء",
+      "beauty-and-care":"الجمال والعناية","perfume":"عطور","sports":"الرياضة",
+      "home":"المنزل والمطبخ","watches":"ساعات","headphones":"سماعات",
+      "toys":"الألعاب","baby":"الأطفال","furniture":"الأثاث","office":"مستلزمات المكتب",
+      "cameras":"كاميرات","jewelry":"الإكسسوارات والمجوهرات","gifts":"هدايا"
+    };
+    if (slug) {
+      CL.category = { id: null, slug: slug, name: nameMap2[slug] || slug.replace(/[-_]+/g, " ") };
+      loadOk = true;
+    } else {
+      clRenderEmptyState();
+      return;
+    }
   }
 
   console.log("[CL] category name:", CL.category.name);
@@ -603,9 +661,22 @@ CL.init = async function () {
   console.log("[CL] last child ID:", CL.contentEl.lastElementChild?.id || "none");
 
   if (!CL.contentEl.querySelector(".cl-hero") && !CL.contentEl.querySelector(".cl-section")) {
-    console.warn("[CL] Supabase returned no content for this category");
-    clRenderEmptyState("لا يوجد محتوى لهذا القسم بعد.");
-    return;
+    // Fallback: build an automatic product grid from local/cached products for this slug.
+    var fallbackProducts = clGetAutoSectionProducts({ auto_rules: { sort_by: "default" }, display_count: 40, _offset: 0 });
+    if (fallbackProducts && fallbackProducts.length) {
+      CL.sections.push({
+        id: "auto-" + ((CL.category && CL.category.slug) || "cat"),
+        title: (CL.category && CL.category.name) || "المنتجات",
+        selection_mode: "auto",
+        view_all_link: "product-listing.html?category=" + encodeURIComponent((CL.category && CL.category.slug) || ""),
+        _products: fallbackProducts
+      });
+      clRenderProductSection(CL.sections[CL.sections.length - 1]);
+    } else {
+      console.warn("[CL] no content/auto products for this category");
+      clRenderEmptyState("لا توجد منتجات متاحة لهذا القسم حالياً.");
+      return;
+    }
   }
 
   clInitAnimations();

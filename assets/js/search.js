@@ -575,43 +575,109 @@ function hideSearchSkeleton() {
   if (sk) sk.remove();
 }
 
-// Preload all products (local store + Supabase/Taager)
+// Preload all products (local store + Supabase/Taager).
+// The store is filled asynchronously from Supabase, so never block the search
+// index on the remote request — use whatever is available right away and
+// refresh in the background when more products arrive.
+let _searchLoadToken = 0;
+let _activeSearchTerm = "";
+
+function scopeSearchProducts(list, countryCode) {
+  if (window.TaagerIntegration && typeof window.TaagerIntegration.filterByCountry === "function") {
+    return window.TaagerIntegration.filterByCountry(list, countryCode);
+  }
+  return list;
+}
+
+function applySearchIndex(list, countryCode) {
+  if (!Array.isArray(list) || !list.length) return false;
+  _allSearchProducts = scopeSearchProducts(list, countryCode);
+  extractKeywordsFromProducts();
+  return true;
+}
+
+function mergeSearchProductLists() {
+  var merged = [];
+  var seen = Object.create(null);
+  for (var li = 0; li < arguments.length; li += 1) {
+    var list = arguments[li];
+    if (!Array.isArray(list)) continue;
+    list.forEach(function (product) {
+      if (!product) return;
+      var id = String(product.id || product.product_id || product.taager_product_id || product.name || "");
+      if (!id || seen[id]) return;
+      seen[id] = true;
+      merged.push(product);
+    });
+  }
+  return merged;
+}
+
+function refreshSearchIndexFromRemote(token, countryCode) {
+  var remoteTask = null;
+  if (window.supabaseClient && typeof window.supabaseClient.fetchAllProductsWithTaager === "function") {
+    remoteTask = window.supabaseClient.fetchAllProductsWithTaager(countryCode);
+  } else if (window.fetchSupabaseProducts) {
+    remoteTask = window.fetchSupabaseProducts("");
+  }
+  if (!remoteTask) return Promise.resolve(false);
+
+  // A slow/offline Supabase call must never leave the results page stuck on a
+  // skeleton. The cached/store catalogue is used immediately instead.
+  var timeout = new Promise(function (resolve) { setTimeout(function () { resolve(null); }, 4000); });
+  return Promise.race([
+    Promise.resolve(remoteTask).catch(function () { return null; }),
+    timeout
+  ]).then(function (remote) {
+    if (token !== _searchLoadToken || !remote || !remote.length) return false;
+    return applySearchIndex(remote, countryCode);
+  });
+}
+
 async function loadAllSearchProducts() {
+  var token = ++_searchLoadToken;
   try {
     const selectedCountry = window.TaagerIntegration ? window.TaagerIntegration.getSelectedCountry() : null;
     const countryCode = (selectedCountry && selectedCountry.code) || "";
 
-    // 1. Start with local store products as fast offline fallback
+    // 1. Use the last good Taager catalogue from IndexedDB even if it is older
+    //    than the normal 10-minute TTL. This is what makes search work while
+    //    Supabase is down or slow.
+    var cached = [];
+    if (window.TaagerIntegration && typeof window.TaagerIntegration.getCachedProducts === "function") {
+      cached = (await window.TaagerIntegration.getCachedProducts(countryCode, true)) || [];
+    }
+
+    // 2. Add anything already loaded into the local store.
+    var local = [];
     if (window.BudaStore && typeof window.BudaStore.getAllProducts === "function") {
-      _allSearchProducts = Object.values(window.BudaStore.getAllProducts()).filter(Boolean);
+      local = Object.values(window.BudaStore.getAllProducts()).filter(Boolean);
     }
 
-    // 2. Fetch from Supabase + Taager if online
-    if (window.supabaseClient && typeof window.supabaseClient.fetchAllProductsWithTaager === "function") {
-      const remote = await window.supabaseClient.fetchAllProductsWithTaager(countryCode);
-      if (remote && remote.length) {
-        _allSearchProducts = remote;
-      }
-    } else if (window.fetchSupabaseProducts) {
-      const remote = await window.fetchSupabaseProducts("");
-      if (remote && remote.length) {
-        _allSearchProducts = remote;
-      }
+    var hasImmediateIndex = applySearchIndex(mergeSearchProductLists(cached, local), countryCode);
+
+    // 3. Refresh from the network in the background. Await it only when there
+    //    is no offline catalogue to show.
+    var refresh = refreshSearchIndexFromRemote(token, countryCode);
+    if (hasImmediateIndex) {
+      refresh.then(function (updated) {
+        if (updated && _activeSearchTerm) performSearch(_activeSearchTerm);
+      });
+    } else {
+      await refresh;
     }
-
-    // The store holds every market, so scope the index before searching —
-    // otherwise Saudi queries answer with Egyptian products.
-    if (window.TaagerIntegration && typeof window.TaagerIntegration.filterByCountry === "function") {
-      _allSearchProducts = window.TaagerIntegration.filterByCountry(_allSearchProducts, countryCode);
-    }
-
-    // Extract search keywords index on startup
-    extractKeywordsFromProducts();
-
   } catch (error) {
     console.warn("Error loading products for search index:", error);
   }
 }
+
+// Re-index as soon as the store finishes syncing from Supabase, then refresh
+// the visible results for the active query.
+document.addEventListener("boda:products-updated", function () {
+  loadAllSearchProducts().then(function () {
+    if (_activeSearchTerm) performSearch(_activeSearchTerm);
+  });
+});
 
 // Local robust search matching logic with category synonym expansion
 function generateBilingualKeys(text) {
@@ -903,6 +969,7 @@ async function performSearch(query) {
   const layoutEl = document.querySelector('.search-page-layout');
 
   const term = normalizeTerm(query);
+  _activeSearchTerm = term;
   if (!term) {
     clearResults();
     setHistoryVisibility(true);
@@ -930,7 +997,16 @@ async function performSearch(query) {
   _currentCategoryFilter = "الكل";
   _currentPage = 1;
 
-  // Background translation via API for better results (non-blocking)
+  // Background translation via API is only worth its network cost when the
+  // local dictionary found nothing useful. With results already on screen it
+  // added ~1-2s of needless requests on every search.
+  if (_currentSearchResults.length >= 3) {
+    hideSearchSkeleton();
+    renderSidebarFilters();
+    applyAllFiltersAndRender();
+    if (layoutEl) layoutEl.classList.add('results-visible');
+    return;
+  }
   var apiWords = normalizeArabicText(term).split(" ").filter(Boolean);
   var _searchTermAtFetch = term;
   fetchTranslations(apiWords).then(function() {
@@ -963,25 +1039,27 @@ async function performSearch(query) {
   if (layoutEl) layoutEl.classList.add('results-visible');
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+function initSearchPageUI(attempt) {
   var mobileInput = document.getElementById("search-input");
   var desktopInput = document.getElementById("buda-header-search-input");
-  // Pick the visible input
-  var inputEl = mobileInput || desktopInput;
+  // The header is injected by noon-shell after DOMContentLoaded on small
+  // viewports. Retry briefly instead of silently skipping ?q= and the input
+  // listeners, which left the results page on a skeleton forever.
+  var inputEl = desktopInput || mobileInput;
+  if (!inputEl) {
+    if ((attempt || 0) < 40) setTimeout(function () { initSearchPageUI((attempt || 0) + 1); }, 120);
+    return;
+  }
+  if (inputEl.dataset.searchUiReady === "1") return;
+  inputEl.dataset.searchUiReady = "1";
+
   if (mobileInput && desktopInput && mobileInput !== desktopInput) {
-    var mobileHidden = mobileInput.offsetParent === null;
-    var desktopHidden = desktopInput.offsetParent === null;
-    if (desktopHidden && !mobileHidden) inputEl = mobileInput;
-    else if (mobileHidden && !desktopHidden) inputEl = desktopInput;
-    // Sync values between both
     mobileInput.addEventListener("input", function () { desktopInput.value = mobileInput.value; });
     desktopInput.addEventListener("input", function () { mobileInput.value = desktopInput.value; });
   }
   const clearBtn = document.getElementById("clear-button");
   const searchBtn = document.getElementById("search-button");
   const suggestionsEl = document.getElementById("suggestions");
-
-  if (!inputEl) return;
 
   // Attach keydown to both inputs
   function attachSearchKeydown(el) {
@@ -1003,20 +1081,25 @@ document.addEventListener("DOMContentLoaded", () => {
   attachSearchKeydown(mobileInput);
   attachSearchKeydown(desktopInput);
 
-  // Load search index immediately
-  loadAllSearchProducts();
+  // Load search index once, even if the header input is injected in two steps.
+  if (!window.__searchIndexRequested) {
+    window.__searchIndexRequested = true;
+    loadAllSearchProducts();
+  }
 
   // Check for ?q= query param from search redirect with Enter key
   var urlParams = new URLSearchParams(window.location.search);
   var queryFromUrl = normalizeTerm(urlParams.get("q") || "");
-  inputEl.value = queryFromUrl ? queryFromUrl : "";
+  if (mobileInput) mobileInput.value = queryFromUrl;
+  if (desktopInput) desktopInput.value = queryFromUrl;
   localStorage.removeItem("lastSearch");
 
   renderSearchHistory();
   setHistoryVisibility(true);
   clearResults();
 
-  if (queryFromUrl) {
+  if (queryFromUrl && !window.__searchUrlApplied) {
+    window.__searchUrlApplied = true;
     performSearch(queryFromUrl);
   }
 
@@ -1088,4 +1171,6 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   toggleClear();
-});
+}
+
+document.addEventListener("DOMContentLoaded", function () { initSearchPageUI(0); });

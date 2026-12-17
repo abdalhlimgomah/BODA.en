@@ -186,6 +186,58 @@ function getRatingSnapshot(product) {
   };
 }
 
+
+const RECENTLY_VIEWED_KEY = "boda_recently_viewed_products";
+const RECENTLY_VIEWED_MAX = 25;
+
+function readRecentlyViewedProducts() {
+  try {
+    const stored = localStorage.getItem(RECENTLY_VIEWED_KEY);
+    const raw = stored ? JSON.parse(stored) : [];
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .map((item) => {
+        if (item && typeof item === "object") {
+          const id = item.id != null ? String(item.id) : "";
+          const viewedAt = Number(item.viewedAt || item.ts || 0) || 0;
+          return id ? { id, viewedAt } : null;
+        }
+        if (item == null || item === "") return null;
+        return { id: String(item), viewedAt: 0 };
+      })
+      .filter(Boolean);
+  } catch {
+    return null; // read error: do not overwrite
+  }
+}
+
+function saveRecentlyViewedProducts(items) {
+  try {
+    localStorage.setItem(RECENTLY_VIEWED_KEY, JSON.stringify(items.slice(0, RECENTLY_VIEWED_MAX)));
+  } catch (error) {
+    console.warn("Failed to save recently viewed products", error);
+  }
+}
+
+function trackRecentlyViewedProduct(product) {
+  const id = product?.id != null ? String(product.id).trim() : "";
+  if (!id) return;
+  const existing = readRecentlyViewedProducts();
+  if (existing === null) {
+    console.warn("recently viewed: skip write because existing data could not be read");
+    return;
+  }
+  const now = Date.now();
+  const items = existing.filter((item) => String(item.id) !== id);
+  items.unshift({ id, viewedAt: now });
+  saveRecentlyViewedProducts(items);
+}
+
+function getRecentlyViewedProductIds(limit = RECENTLY_VIEWED_MAX) {
+  return readRecentlyViewedProducts()
+    .slice(0, Math.max(0, Number(limit) || 0))
+    .map((item) => String(item.id));
+}
 function getCurrentUser() {
   try {
     const user = JSON.parse(localStorage.getItem("currentUser") || "null");
@@ -1247,6 +1299,7 @@ async function renderProductDetail() {
     product.rating_source = "ratings";
     product.hasSupabaseRatings = true;
 
+    trackRecentlyViewedProduct(product);
     renderProductBasics(product);
     renderGallery(product, normalizeGalleryImages(product));
     bindPrimaryActions(product);

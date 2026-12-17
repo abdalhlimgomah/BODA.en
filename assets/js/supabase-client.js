@@ -57,7 +57,11 @@ function getBodaSupabaseBackend(name) {
 function getStoredBodaSupabaseBackend() {
   try {
     var saved = JSON.parse(sessionStorage.getItem(BODA_SUPABASE_BACKEND_STORAGE_KEY) || "null");
-    if (saved && saved.name !== "primary" && saved.name !== "backup3" && getBodaSupabaseBackend(saved.name) && Number(saved.until) > Date.now()) {
+    // A single 5xx used to switch the whole storefront to the backup project,
+    // whose REST endpoint is unreachable from the browser (CORS/ECS failure).
+    // Those old failover flags are obsolete: always start a new visit on primary.
+    var obsolete = saved && String(saved.reason || "").indexOf("http-500") === 0;
+    if (!obsolete && saved && saved.name !== "primary" && saved.name !== "backup3" && getBodaSupabaseBackend(saved.name) && Number(saved.until) > Date.now()) {
       return getBodaSupabaseBackend(saved.name);
     }
     sessionStorage.removeItem(BODA_SUPABASE_BACKEND_STORAGE_KEY);
@@ -316,7 +320,10 @@ function getBackendNameForUrl(url) {
   }
 
   function isRecoverableStatus(status) {
-    return status === 402 || status === 500 || status === 502 || status === 503 || status === 504;
+    // 500 is usually a bad query (an RPC with too many ids, an RLS error, ...)
+    // rather than a dead backend. Failing over on it used to move every later
+    // read to the broken backup project and make the whole site slow.
+    return status === 402 || status === 502 || status === 503 || status === 504;
   }
 
 function retryWithBackend(fetchThis, retryInput, init, backendName, retryAfter402) {
@@ -573,10 +580,21 @@ function normalizeTaagerProduct(item) {
   });
 }
 
+// Jumia rows live in taager_products but keep their "jumia..." id and source.
+// They must not be rewritten to "taager_..." or the listing links no longer
+// match the row that the product page reads.
+function isJumiaProduct(item) {
+  if (!item) return false;
+  if (String(item.source || "").toLowerCase() === "jumia") return true;
+  var id = String(item.id || item.product_id || item.taager_product_id || "");
+  return /^jumia(?:$|[\W_0-9])/i.test(id);
+}
+
 function normalizeTaagerDbProduct(item) {
   if (!item || typeof item !== "object") return null;
 
   const storedId = sanitizeText(item.id);
+  const jumia = isJumiaProduct(item);
   const taagerProductId = sanitizeText(
     item.taager_product_id ??
       item.product_id ??
@@ -585,13 +603,15 @@ function normalizeTaagerDbProduct(item) {
       (storedId.startsWith("taager_") ? storedId.slice(7) : storedId)
   );
   const id = storedId
-    ? storedId.startsWith("taager_")
+    ? storedId.startsWith("taager_") || jumia
       ? storedId
       : taagerProductId && storedId === taagerProductId
       ? `taager_${taagerProductId}`
       : storedId
     : taagerProductId
-    ? `taager_${taagerProductId}`
+    ? jumia
+      ? taagerProductId
+      : `taager_${taagerProductId}`
     : "";
 
   if (!id) return null;
@@ -609,7 +629,7 @@ function normalizeTaagerDbProduct(item) {
 
   return cleanPayload({
     id,
-    source: "taager",
+    source: jumia ? "jumia" : "taager",
     taager_product_id: taagerProductId || (id.startsWith("taager_") ? id.slice(7) : id),
     product_id: taagerProductId || (id.startsWith("taager_") ? id.slice(7) : id),
     name: sanitizeText(item.name || item.title || item.product_name || "منتج من تاجر"),
@@ -687,6 +707,9 @@ function matchesCountry(product, countryCode) {
     return false;
   }
   if (countryField) return countryKeyMatches(countryField, upper);
+  // Jumia is scraped from jumia.com.eg; untagged Jumia rows are Egyptian.
+  // Without this they disappear from every category/search listing.
+  if (isJumiaProduct(product)) return upper === "EG";
   // Untagged products are not assumed to ship everywhere; assuming so leaked
   // one country's catalog into another.
   return false;
@@ -699,7 +722,7 @@ function filterTaagerProductsByCountry(products = [], countryCode = "") {
 }
 
 const TAAGER_LIST_COLUMNS =
-  "id,taager_product_id,name,category,price,original_price,image,images,available_countries,stock,stock_status,brand,seller,is_active,created_at,updated_at";
+  "id,taager_product_id,name,category,price,original_price,image,images,available_countries,stock,stock_status,brand,seller,source,is_active,created_at,updated_at";
 
 const _taagerListMemoryCache = {};
 const TAAGER_LIST_CACHE_TTL = 10 * 60 * 1000;
@@ -782,27 +805,30 @@ async function fetchTaagerProducts(countryCode = "", requestedLimit = TAAGER_LIS
   if (!code) return [];
   const limit = Math.max(0, Number(requestedLimit) || 0);
   const client = getSupabaseClient();
+  const serverOnlyPage = window.__BUDA_EMPTY_CART_SERVER_ONLY__ === true;
   // Keyed strictly by country: defaulting an empty code to "EG" made an
   // unresolved request read and overwrite the real Egypt bucket.
-  const cacheKey = "TAAGER:" + (limit > 0 ? "L" + limit + ":" : "") + code;
+  const cacheKey = "TAAGER:v2:" + (limit > 0 ? "L" + limit + ":" : "") + code;
   const memHit = _taagerListMemoryCache[cacheKey];
-  if (memHit && Date.now() - memHit.t < TAAGER_LIST_CACHE_TTL) {
+  if (!serverOnlyPage && memHit && Date.now() - memHit.t < TAAGER_LIST_CACHE_TTL) {
     return memHit.products;
   }
 
-  // IDB hit: survives reloads
-  try {
-    const idbEntry = await taagerIdbGet(cacheKey);
-    if (
-      idbEntry &&
-      idbEntry.t &&
-      Array.isArray(idbEntry.products) &&
-      Date.now() - idbEntry.t < TAAGER_LIST_CACHE_TTL
-    ) {
-      _taagerListMemoryCache[cacheKey] = { t: idbEntry.t, products: idbEntry.products };
-      return idbEntry.products;
-    }
-  } catch (_e) {}
+  // IDB hit: survives reloads. Skipped on empty-cart.html (server only).
+  if (!serverOnlyPage) {
+    try {
+      const idbEntry = await taagerIdbGet(cacheKey);
+      if (
+        idbEntry &&
+        idbEntry.t &&
+        Array.isArray(idbEntry.products) &&
+        Date.now() - idbEntry.t < TAAGER_LIST_CACHE_TTL
+      ) {
+        _taagerListMemoryCache[cacheKey] = { t: idbEntry.t, products: idbEntry.products };
+        return idbEntry.products;
+      }
+    } catch (_e) {}
+  }
 
   try {
     const pageSize = 1000;
@@ -819,7 +845,9 @@ async function fetchTaagerProducts(countryCode = "", requestedLimit = TAAGER_LIS
         .from("taager_products")
         .select(TAAGER_LIST_COLUMNS)
         .eq("is_active", true)
-        .contains("available_countries", '["' + code + '"]')
+        // Jumia rows may carry no available_countries tag; include them in the
+        // bounded slice and let matchesCountry() apply the market rule locally.
+        .or('available_countries.cs.["' + code + '"],source.eq.jumia')
         .limit(limit);
       if (error) {
         // Fall through to the paginated full fetch so a backend that lacks the
@@ -869,9 +897,11 @@ async function fetchTaagerProducts(countryCode = "", requestedLimit = TAAGER_LIS
       const products = allRows.map(normalizeTaagerDbProduct).filter(Boolean)
         .sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
       const filtered = filterTaagerProductsByCountry(products, countryCode);
-      const annotated = await annotateProductsWithRatingsTable(client, filtered);
-      _taagerListMemoryCache[cacheKey] = { t: Date.now(), products: annotated };
-      taagerIdbPut(cacheKey, { t: Date.now(), products: annotated }).catch(function () {});
+      const annotated = applyCachedRatingsOnly(filtered);
+      if (!serverOnlyPage) {
+        _taagerListMemoryCache[cacheKey] = { t: Date.now(), products: annotated };
+        taagerIdbPut(cacheKey, { t: Date.now(), products: annotated }).catch(function () {});
+      }
       return annotated;
     }
   } catch (error) {
@@ -900,7 +930,7 @@ async function fetchTaagerProducts(countryCode = "", requestedLimit = TAAGER_LIS
 
     const products = items.map(normalizeTaagerProduct).filter(Boolean);
     const filtered = filterTaagerProductsByCountry(products, countryCode);
-    const annotated = await annotateProductsWithRatingsTable(client, filtered);
+    const annotated = applyCachedRatingsOnly(filtered);
     return annotated;
   } catch (error) {
     console.warn("failed fetching Taager products", error);
@@ -1749,6 +1779,42 @@ async function insertOrderWithFallbackPatterns(client, order, items = []) {
 
 let _ratingsCache = null;
 
+function ensureRatingsCacheLoaded() {
+  if (_ratingsCache) return _ratingsCache;
+  let loaded = {};
+  if (window.__BUDA_EMPTY_CART_SERVER_ONLY__ !== true) {
+    try {
+      const stored = JSON.parse(localStorage.getItem("boda_ratings_cache") || "{}");
+      if (stored && stored.data && stored.at && Date.now() - Number(stored.at) < 86400000) {
+        loaded = stored.data;
+      }
+    } catch (e) {}
+  }
+  _ratingsCache = loaded;
+  return _ratingsCache;
+}
+
+// Whole-catalog rating RPCs used to run before search/catalog results were
+// returned: on a cold cache that meant several 500-erroring requests and a
+// multi-second stall. Ratings are cosmetic, so only apply what is already
+// cached here; visible cards fetch their own ratings in the background.
+function applyCachedRatingsOnly(products) {
+  if (!Array.isArray(products)) return products;
+  if (window.__BUDA_EMPTY_CART_SERVER_ONLY__ === true) return products;
+  const cache = ensureRatingsCacheLoaded();
+  return products.map((product) => {
+    const r = cache[String(product?.id || "")];
+    if (!r || !r.total) return product;
+    return {
+      ...product,
+      rating: Number((r.sum / r.total).toFixed(1)),
+      reviewCount: r.total,
+      ratingSource: "ratings",
+      rating_source: "ratings",
+    };
+  });
+}
+
 async function annotateProductsWithRatingsTable(client, products = []) {
   if (!Array.isArray(products) || !products.length) return [];
 
@@ -1768,16 +1834,7 @@ async function annotateProductsWithRatingsTable(client, products = []) {
   }
 
   try {
-    if (!_ratingsCache) {
-      let loaded = {};
-      try {
-        const storedCache = JSON.parse(localStorage.getItem("boda_ratings_cache") || "{}");
-        if (storedCache && storedCache.data && storedCache.at && Date.now() - Number(storedCache.at) < 86400000) {
-          loaded = storedCache.data;
-        }
-      } catch (e) {}
-      _ratingsCache = loaded;
-    }
+    if (!_ratingsCache) ensureRatingsCacheLoaded();
     const seenIds = {};
     const missingIds = [];
     for (const id of ids) {
@@ -1839,12 +1896,14 @@ async function annotateProductsWithRatingsTable(client, products = []) {
           });
         }
       }
-      try {
-        localStorage.setItem(
-          "boda_ratings_cache",
-          JSON.stringify({ at: Date.now(), data: _ratingsCache })
-        );
-      } catch (e) {}
+      if (window.__BUDA_EMPTY_CART_SERVER_ONLY__ !== true) {
+        try {
+          localStorage.setItem(
+            "boda_ratings_cache",
+            JSON.stringify({ at: Date.now(), data: _ratingsCache })
+          );
+        } catch (e) {}
+      }
     }
 
     return products.map((product) => {
@@ -1894,7 +1953,7 @@ const PRODUCTS_LIST_CACHE_TTL = 10 * 60 * 1000;
 // minutes so reloads/navigation reuse it.
 const PRODUCTS_IDB_DB = "buda_products_cache";
 const PRODUCTS_IDB_STORE = "products";
-const PRODUCTS_IDB_KEY = "PRODUCTS:ALL";
+const PRODUCTS_IDB_KEY = "PRODUCTS:ALL:v2";
 let _productsIdbPromise = null;
 
 function getProductsIDB() {
@@ -1963,25 +2022,29 @@ function productsIdbPut(entry) {
 
 async function fetchAllProducts() {
   const client = getSupabaseClient();
+  const serverOnlyPage = window.__BUDA_EMPTY_CART_SERVER_ONLY__ === true;
   const memKey = "PRODUCTS:ALL";
   const memHit = _productsListMemoryCache[memKey];
-  if (memHit && Date.now() - memHit.t < PRODUCTS_LIST_CACHE_TTL) {
+  if (!serverOnlyPage && memHit && Date.now() - memHit.t < PRODUCTS_LIST_CACHE_TTL) {
     return memHit.products;
   }
 
-  // IDB hit: survives page reloads so reloading doesn't re-download the table
-  try {
-    const idbEntry = await productsIdbGet();
-    if (
-      idbEntry &&
-      idbEntry.t &&
-      Array.isArray(idbEntry.products) &&
-      Date.now() - idbEntry.t < PRODUCTS_LIST_CACHE_TTL
-    ) {
-      _productsListMemoryCache[memKey] = { t: idbEntry.t, products: idbEntry.products };
-      return idbEntry.products;
-    }
-  } catch (_e) {}
+  // IDB hit: survives page reloads so reloading doesn't re-download the table.
+  // Skipped on empty-cart.html because that page must read only from the server.
+  if (!serverOnlyPage) {
+    try {
+      const idbEntry = await productsIdbGet();
+      if (
+        idbEntry &&
+        idbEntry.t &&
+        Array.isArray(idbEntry.products) &&
+        Date.now() - idbEntry.t < PRODUCTS_LIST_CACHE_TTL
+      ) {
+        _productsListMemoryCache[memKey] = { t: idbEntry.t, products: idbEntry.products };
+        return idbEntry.products;
+      }
+    } catch (_e) {}
+  }
 
   try {
     const pageSize = 1000;
@@ -1998,16 +2061,18 @@ async function fetchAllProducts() {
       allRows.push.apply(allRows, batch);
       if (batch.length < pageSize) break;
     }
-    const products = await annotateProductsWithRatingsTable(client, allRows);
-    _productsListMemoryCache[memKey] = { t: Date.now(), products };
-    productsIdbPut({ t: Date.now(), products }).catch(function () {});
+    const products = applyCachedRatingsOnly(allRows);
+    if (!serverOnlyPage) {
+      _productsListMemoryCache[memKey] = { t: Date.now(), products };
+      productsIdbPut({ t: Date.now(), products }).catch(function () {});
+    }
     return products;
   } catch (error) {
     console.error("fetchAllProducts failed, trying single fetch fallback:", error);
     const { data, error: err2 } = await client.from("products").select("*");
     if (err2) throw err2;
     const rows = Array.isArray(data) ? data : [];
-    return annotateProductsWithRatingsTable(client, rows);
+    return applyCachedRatingsOnly(rows);
   }
 }
 
@@ -2019,7 +2084,7 @@ async function fetchAllProducts() {
  * that need raw_data never receive lean rows. Ratings are NOT fetched  *
  * here — the home page annotates only the products it actually shows. *
  * ------------------------------------------------------------------ */
-const PRODUCTS_LEAN_IDB_KEY = "PRODUCTS:LEAN:ALL";
+const PRODUCTS_LEAN_IDB_KEY = "PRODUCTS:LEAN:ALL:v2";
 const _productsLeanMemoryCache = {};
 const PRODUCTS_LEAN_COLUMNS = [
   "id", "product_id", "sku", "name", "title",
@@ -2066,21 +2131,24 @@ function productsIdbPutKey(key, entry) {
 
 async function fetchAllProductsLean(cacheMs) {
   const client = getSupabaseClient();
+  const serverOnlyPage = window.__BUDA_EMPTY_CART_SERVER_ONLY__ === true;
   const ttl = cacheMs || PRODUCTS_LIST_CACHE_TTL;
   const memHit = _productsLeanMemoryCache["PRODUCTS:LEAN"];
-  if (memHit && Date.now() - memHit.t < ttl) {
+  if (!serverOnlyPage && memHit && Date.now() - memHit.t < ttl) {
     return memHit.products;
   }
-  try {
-    const idbEntry = await productsIdbGetKey(PRODUCTS_LEAN_IDB_KEY);
-    if (
-      idbEntry && idbEntry.t && Array.isArray(idbEntry.products) &&
-      Date.now() - idbEntry.t < ttl
-    ) {
-      _productsLeanMemoryCache["PRODUCTS:LEAN"] = { t: idbEntry.t, products: idbEntry.products };
-      return idbEntry.products;
-    }
-  } catch (_e) {}
+  if (!serverOnlyPage) {
+    try {
+      const idbEntry = await productsIdbGetKey(PRODUCTS_LEAN_IDB_KEY);
+      if (
+        idbEntry && idbEntry.t && Array.isArray(idbEntry.products) &&
+        Date.now() - idbEntry.t < ttl
+      ) {
+        _productsLeanMemoryCache["PRODUCTS:LEAN"] = { t: idbEntry.t, products: idbEntry.products };
+        return idbEntry.products;
+      }
+    } catch (_e) {}
+  }
   const allRows = [];
   const pageSize = 1000;
   for (let offset = 0; offset < 100000; offset += pageSize) {
@@ -2093,8 +2161,10 @@ async function fetchAllProductsLean(cacheMs) {
     allRows.push.apply(allRows, batch);
     if (batch.length < pageSize) break;
   }
-  _productsLeanMemoryCache["PRODUCTS:LEAN"] = { t: Date.now(), products: allRows };
-  productsIdbPutKey(PRODUCTS_LEAN_IDB_KEY, { t: Date.now(), products: allRows }).catch(function () {});
+  if (!serverOnlyPage) {
+    _productsLeanMemoryCache["PRODUCTS:LEAN"] = { t: Date.now(), products: allRows };
+    productsIdbPutKey(PRODUCTS_LEAN_IDB_KEY, { t: Date.now(), products: allRows }).catch(function () {});
+  }
   return allRows;
 }
 
